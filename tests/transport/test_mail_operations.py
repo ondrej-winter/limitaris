@@ -8,7 +8,15 @@ from mcp import ClientSession, StdioServerParameters, stdio_client
 
 from limitaris.adapters.policy_file import FilePolicyStore
 from limitaris.core.access import Grant, Operation
-from tests.transport.operations_entry import ALLOWED_MAIL, BODY, DENIED_MAIL, MESSAGE
+from tests.transport.operations_entry import (
+    ALLOWED_MAIL,
+    BODY,
+    DENIED_MAIL,
+    EMPTY_MAIL,
+    MESSAGE,
+    MISSING_BODY_MAIL,
+    READ_LIMIT,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -65,3 +73,60 @@ def test_both_transports_search_body_only_and_never_expose_it(tmp_path: Path) ->
 
     asyncio.run(compare())
     assert (tmp_path / "scans").read_text().splitlines() == [ALLOWED_MAIL.key] * 2
+
+
+def test_mail_search_reference_survives_process_restart_but_confers_no_read_grant(
+    tmp_path: Path,
+) -> None:
+    store = FilePolicyStore(tmp_path / "policy")
+    store.change(Grant(Operation.MAIL_SEARCH, ALLOWED_MAIL), enabled=True)
+    child = ["-m", "tests.transport.operations_entry", str(tmp_path)]
+    found = call_cli(child, Operation.MAIL_SEARCH, {"body": BODY})
+    reference = json.loads(found.stdout)["data"]["matches"][0]["reference"]
+    assert reference == MESSAGE.key
+    arguments = {"reference": reference}
+    denied = call_cli(child, Operation.MAIL_READ, arguments)
+    assert json.loads(denied.stdout) == {"error": "unavailable"}
+    store.change(Grant(Operation.MAIL_READ, ALLOWED_MAIL), enabled=True)
+    allowed = call_cli(child, Operation.MAIL_READ, arguments)
+    assert json.loads(allowed.stdout)["data"] == {
+        "text": BODY[:READ_LIMIT],
+        "truncated": True,
+        "body_available": True,
+    }
+    assert BODY not in allowed.stdout + allowed.stderr
+
+
+def test_mail_read_wire_formats_and_unknown_references_match_in_both_transports(
+    tmp_path: Path,
+) -> None:
+    store = FilePolicyStore(tmp_path / "policy")
+    store.change(Grant(Operation.MAIL_READ, ALLOWED_MAIL), enabled=True)
+    child = ["-m", "tests.transport.operations_entry", str(tmp_path)]
+
+    async def compare() -> None:
+        params = StdioServerParameters(command=sys.executable, args=[*child, "mcp"], cwd=ROOT)
+        async with (
+            asyncio.timeout(10),
+            stdio_client(params) as (receive, send),
+            ClientSession(receive, send) as session,
+        ):
+            await session.initialize()
+            for reference, text in ((EMPTY_MAIL, ""), (MISSING_BODY_MAIL, None)):
+                args = {"reference": reference.key}
+                mcp = await session.call_tool(Operation.MAIL_READ.value, args)
+                local = await asyncio.to_thread(call_cli, child, Operation.MAIL_READ, args)
+                payload = json.loads(local.stdout)
+                assert mcp.structured_content == payload
+                assert payload["data"] == {
+                    "text": text,
+                    "truncated": False,
+                    "body_available": text is not None,
+                }
+            for key, error in (("bad space", "invalid_request"), ("unknown", "unavailable")):
+                args = {"reference": key}
+                mcp = await session.call_tool(Operation.MAIL_READ.value, args)
+                local = await asyncio.to_thread(call_cli, child, Operation.MAIL_READ, args)
+                assert mcp.structured_content == json.loads(local.stdout) == {"error": error}
+
+    asyncio.run(compare())

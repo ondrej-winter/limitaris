@@ -367,12 +367,12 @@ command/tool and tests. **Size:** M.
   mailbox. Bound returned plain text, indicate truncation, distinguish unavailable
   from empty, and disclose nothing on absent read grant, moved or ambiguous
   identity. No attachment retrieval, active content or remote fetch.
-- [ ] `T08-V1` — Run focused pytest through both interfaces for AC2, AC7 and
+- [x] `T08-V1` — Run focused pytest through both interfaces for AC2, AC7 and
   AC8: verify zero out-of-scope reads on movement (including during resolution),
   indistinguishable denied/missing output and exact truncation/empty/unavailable
   representations with fixture limits. Use separate CLI invocations for an
   allowed search-to-read round trip; a process-local reference cache is not
-  sufficient.
+  sufficient. See [fixture evidence](../evidence/offline-operations.md#t08-mail-read).
 - [ ] `T08-V2` — Read long, empty and unavailable synthetic messages via the
   native path, and replay a search-only and moved/stale reference. Verify
   bounded plain text and scope checks; compare before/after flags and resource
@@ -624,6 +624,10 @@ Native or workload gates cannot be waived by passing automated tests.
 - 2026-12-11 (`T07-V1`): Mail search core and both interface factories
   passed dispatch-sensitive fixture tests. No native Mail adapter is
   registered; `T07-AC1`, `T07-AC2`, and `T07-V2` remain open.
+
+- 2026-12-11 (`T08-V1`): bounded plain-text read and distinct empty,
+  unavailable, and truncated fixture results passed. The native Mail read
+  and `T08-AC1` / `T08-V2` are still open.
 
 Record later evidence and blockers with the canonical checkbox they affect;
 preserve IDs and reopen affected checks when behavior or the environment changes.

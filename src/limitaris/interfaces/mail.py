@@ -6,15 +6,15 @@ import re
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from limitaris.core.access import InvalidRequestError, Operation
-from limitaris.core.mail import MAX_MAIL_FILTER, MailQuery, search
+from limitaris.core.access import InvalidRequestError, Operation, Reference, SourceKind
+from limitaris.core.mail import MAX_MAIL_FILTER, MailQuery, read, search
 from limitaris.interfaces.contract import Success, endpoint
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from limitaris.core.access import Access, Source
-    from limitaris.core.mail import MailSearch
+    from limitaris.core.access import Access, ScopedReader, Source
+    from limitaris.core.mail import MailBody, MailSearch
     from limitaris.core.scan import Limits
     from limitaris.interfaces.contract import Endpoint, JsonObject, JsonValue
 
@@ -83,5 +83,35 @@ def search_endpoint(reader: MailSearch, limits: Limits) -> Endpoint:
         },
         required=(),
         decode=_decode,
+        handle=call,
+    )
+
+
+def _read_reference(fields: Mapping[str, object]) -> Reference:
+    value = _text(fields, "reference")
+    if value is None:
+        raise InvalidRequestError
+    return Reference(SourceKind.MAIL, value)
+
+
+def read_endpoint(reader: ScopedReader[MailBody], max_chars: int) -> Endpoint:
+    """Create the shared Mail read route; the limit is not a request option."""
+
+    async def call(access: Access, sources: tuple[Source, ...], reference: Reference) -> Success:
+        body = read(access, sources, reference, reader, max_chars)
+        return Success(
+            {
+                "text": body.text,
+                "truncated": body.truncated,
+                "body_available": body.text is not None,
+            }
+        )
+
+    return endpoint(
+        Operation.MAIL_READ,
+        "Read bounded plain text from one independently granted message.",
+        {"reference": {"type": "string", "maxLength": 256}},
+        required=("reference",),
+        decode=_read_reference,
         handle=call,
     )

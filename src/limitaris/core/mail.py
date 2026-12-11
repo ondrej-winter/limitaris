@@ -14,7 +14,7 @@ from limitaris.core.scan import Matches, collect
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from limitaris.core.access import Access, Reference, Resolved, Source
+    from limitaris.core.access import Access, Reference, Resolved, ScopedReader, Source
     from limitaris.core.scan import Batch, Limits
 
 MAX_MAIL_FILTER = 256
@@ -131,3 +131,27 @@ async def search(
     matches.sort(key=lambda row: row.reference.key)
     matches.sort(key=lambda row: row.received.astimezone(UTC), reverse=True)
     return Matches(tuple(matches[: limits.results]), complete, len(matches) > limits.results)
+
+
+@dataclass(frozen=True, slots=True)
+class MailBody:
+    """Plain text from a scoped adapter; missing text differs from an empty body."""
+
+    text: str | None
+    truncated: bool = False
+
+
+def read(
+    access: Access,
+    requested: tuple[Source, ...] | None,
+    reference: Reference,
+    adapter: ScopedReader[MailBody],
+    max_chars: int,
+) -> MailBody:
+    """Verify the exact message and bound its plain-text disclosure."""
+    if max_chars <= 0:
+        raise ValueError
+    body = access.read(Operation.MAIL_READ, reference, requested, adapter)
+    if body.text is None:
+        return MailBody(None)
+    return MailBody(body.text[:max_chars], body.truncated or len(body.text) > max_chars)

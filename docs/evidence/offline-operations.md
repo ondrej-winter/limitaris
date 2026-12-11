@@ -28,3 +28,21 @@ Reproduce with:
 uv run --locked --extra mcp pytest tests/core/test_mail_search.py \
   tests/transport/test_mail_operations.py
 ```
+
+## T08: Mail read
+
+- The operation reuses the scoped dereference boundary; a move between
+  resolution and read produces no out-of-scope content read. Search-only,
+  stale, and missing references all disclose no payload.
+- Separate CLI subprocesses used the reference returned by search: read
+  denied under a search-only grant and succeeded after a distinct read
+  grant. CLI and MCP agree on empty text, unavailable text, invalid and
+  missing references. Truncation preserves a valid Unicode prefix and
+  does not hide an adapter's existing truncation indication.
+- `max_chars` is set by composition, never by a request. The transport
+  fixture uses 12 code points; this is not a native transfer limit.
+
+```sh
+uv run --locked --extra mcp pytest tests/core/test_access.py \
+  tests/core/test_mail_read.py tests/transport/test_mail_operations.py
+```
