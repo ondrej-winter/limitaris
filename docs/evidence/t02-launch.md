@@ -1,9 +1,10 @@
 # T02: Disposable Codex stdio launch
 
-**Status:** Probe prepared; actual Codex CLI and VS Code extension launches
-are unverified. Do not start the native probes on a live account.
+**Status:** Real Codex CLI probe observed in the VM. The VS Code extension
+probe is pending, so T02 remains open. Do not start the native probes on a
+live account.
 
-## Inventory and evidence
+## Development Mac inventory and evidence
 
 | Check | Observation on 2026-12-11 |
 | --- | --- |
@@ -14,6 +15,29 @@ are unverified. Do not start the native probes on a live account.
 | SDK subprocess | `uv run --locked --extra mcp pytest tests/transport/test_launch_probe.py`; a real SDK client listed one tool and received the constant response over stdio with empty server stderr. This is not Codex evidence. |
 | Disposable context | Current workspace is under the operator's regular account. No operator-provided disposable, signed-in Codex context with synthetic-only fixtures was identified. Normal client config, native stores and permissions were not changed or opened. |
 | Codex CLI / extension | Actual tool calls, process ancestry, and listening-socket checks pending separately in both clients. |
+
+## VM evidence (2026-12-11)
+
+The VM checkout at `7d9bdc4` ran macOS 27.2.1 (26B131), Python 3.13.18,
+uv 0.13.14, and MCP SDK 2.3.0. `make quality` passed (109 tests, 97.66%
+coverage, 81 isolated core tests, and an installed-wheel smoke check).
+Both native helpers built but were not executed. No native store or
+permission was accessed. The only test fixture was the constant-output
+script at that revision.
+
+| Observation | Codex CLI 0.177.1 | VS Code Codex extension |
+| --- | --- | --- |
+| Context | Separate signed-in Codex home in the VM; real `codex exec --ephemeral` session | Isolated VS Code profile; extension 26.1209.21055 installed. Session evidence pending. |
+| Launch | `<checkout>/.venv/bin/python <checkout>/scripts/stdio_probe.py`; probe's direct parent was the `codex` client, launched by a shell under the operator's Codex CLI | Pending |
+| Actual tool result | The completed `launch_probe` tool event contained `{"probe":"limitaris-stdio-ok"}` as structured data; no shell tool was called in the session | Pending |
+| Sockets and stdio | `lsof -nP -a -p PID -i` listed no Internet socket while the probe was alive. The protocol result decoded successfully; no probe or protocol diagnostics appeared on captured CLI stderr. | Pending |
+| Cleanup | The CLI exited and no process matched the probe command. Keep the temporary MCP entry only until the extension check finishes. | Pending |
+
+The first CLI attempt started the probe but could not display the tool
+approval prompt in noninteractive mode; it was not a successful call.
+The retry used a CLI-only, per-tool approval override for the
+constant-output probe. See the [Codex MCP configuration reference](https://learn.chatgpt.com/docs/extend/mcp?surface=cli).
+The override did not change the IDE or authorize any native access.
 
 ## Run in a disposable context
 
