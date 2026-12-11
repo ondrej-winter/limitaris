@@ -1,5 +1,9 @@
 # Limitaris
 
+The [Limitaris v1 specification](../specs/limitaris-v1-spec.md) governs the
+first release. The Calendar write tiers below belong to the original idea,
+not the accepted read-only v1 scope.
+
 ## Problem Statement
 
 How might we let a Mac user find emails and manage selected calendars in Codex without relying on prompts to enforce what the agent may read or change?
