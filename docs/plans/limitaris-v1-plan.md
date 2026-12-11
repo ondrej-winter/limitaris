@@ -13,7 +13,7 @@ native access or release acceptance has been verified.
 **Status: In progress.** Production adapter choices depend on native probes,
 and release limits require measurements and operator confirmation.
 
-**Next implementation action:** `T05` → `T06` → `CP2`. The no-data `T02`
+**Next implementation action:** `T06` → `CP2`. The no-data `T02`
 probe is ready; real-client launch checks await a disposable context.
 
 ## Scope and implementation decisions
@@ -235,7 +235,7 @@ identifier or relaxing an accepted boundary.
 
 ### T05: Establish the shared policy and disclosure boundary
 
-- [ ] `T05` — Build local grant administration and the typed, fake-backed authorization path.
+- [x] `T05` — Build local grant administration and the typed, fake-backed authorization path.
 
 **Basis:** R1–R3, R6, R14. A shared policy and output boundary are prerequisites
 for all operations. **Entry:** `T01` core-only harness. **Targets:** Proposed
@@ -243,13 +243,13 @@ core policy, source/reference and adapter contracts, CLI policy commands,
 filesystem policy adapter and fake contract tests. **Size:** M; keep one
 atomic boundary for grant changes and disclosure.
 
-- [ ] `T05-AC1` — The local operator can grant/revoke one operation on one
+- [x] `T05-AC1` — The local operator can grant/revoke one operation on one
   exact source. Exercise the source-selection contract with typed synthetic
   identities; native source discovery is verified in `T03` and `T04`.
   Missing, empty or invalid policy grants nothing. Invalid or mixed
   allowed/denied explicitly scoped requests perform no content read; omitted
   scope is resolved only to operation-granted sources.
-- [ ] `T05-AC2` — Serve one validated policy per process until stopped. Use a
+- [x] `T05-AC2` — Serve one validated policy per process until stopped. Use a
   CLI-managed `policy.json` in a private local directory. All entry points
   use the same policy store and a dedicated, stable lock file: shared
   `flock` for serving, nonblocking exclusive `flock` for updates. Never
@@ -260,12 +260,12 @@ atomic boundary for grant changes and disclosure.
   atomically from a temp file in the same directory. Fail closed if a data
   process cannot establish the guard. Direct edits while serving are not a
   supported update path.
-- [ ] `T05-AC3` — References carry no authority. Resolve without out-of-scope
+- [x] `T05-AC3` — References carry no authority. Resolve without out-of-scope
   reads, make native content reads source-constrained, and recheck provenance
   and effective grants before disclosure. Ambiguity, movement outside the
   grant or unexpected adapter data is not disclosed; missing and out-of-scope
   dereferences are indistinguishable to callers.
-- [ ] `T05-V1` — Run the focused fake/dispatch and cross-process policy
+- [x] `T05-V1` — Run the focused fake/dispatch and cross-process policy
   tests for AC1–AC2. Use barriers, not sleeps: pause an allowed call before
   output, verify revocation is refused and policy unchanged, stop the old
   process without flushing the paused response, then apply and restart.
@@ -585,6 +585,10 @@ Native or workload gates cannot be waived by passing automated tests.
   operator-controlled disposable Mac context for both installed clients was
   available; `T02-AC1` and `T02-V1` remain unchecked, and `T03`–`T04`
   have no launch evidence. Continue the independent fixture-backed branch.
+
+- 2026-12-11 (`T05`): [policy and disclosure evidence](../evidence/t05-policy.md).
+  The isolated core suite and full local gate passed, including pipe-barrier
+  subprocess verification. Native identity selection is not registered.
 
 Record later evidence and blockers with the canonical checkbox they affect;
 preserve IDs and reopen affected checks when behavior or the environment changes.

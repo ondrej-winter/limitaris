@@ -42,10 +42,13 @@ def test_cli_without_arguments(monkeypatch, capsys) -> None:
 )
 def test_cli_options(monkeypatch, capsys, argument: str, expected: tuple[int, str, str]) -> None:
     monkeypatch.setattr(sys, "argv", ["limitaris", argument])
-    with pytest.raises(SystemExit) as exc:
-        main()
     status, stdout, stderr = expected
-    assert exc.value.code == status
+    if status == 0:
+        with pytest.raises(SystemExit) as exc:
+            main()
+        assert exc.value.code == 0
+    else:
+        assert main() == status
     result = capsys.readouterr()
     assert (stdout in result.out) if stdout else (result.out == "")
     assert (stderr in result.err) if stderr else (result.err == "")
