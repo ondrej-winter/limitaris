@@ -10,11 +10,16 @@ last changed in `72c1d4d`) governs behavior and release acceptance. References t
 own IDs. The package and verification harness are in place; no
 native access or release acceptance has been verified.
 
-**Status: In progress.** Production adapter choices depend on native probes,
-and release limits require measurements and operator confirmation.
+**Status: Blocked at native launch verification.** The independent
+fixture-backed branch (`T01`, `T05`, `T06`, `CP2`) is complete. Native
+Mail and Calendar remain unverified and are not registered.
 
-**Next implementation action:** Review the fixture-backed evidence at `CP2`. The no-data `T02`
-probe is ready; real-client launch checks await a disposable context.
+**Next implementation action:** Run the [prepared `T02` probe](../evidence/t02-launch.md)
+in real sessions in both supported Codex clients on an operator-controlled
+disposable Mac login or VM, with no production Mail or Calendar accounts.
+Then run the applicable synthetic native feasibility probes (`T03`, `T04`).
+No production account, profile configuration, native store, or permission
+was used for the fixture work.
 
 ## Scope and implementation decisions
 
@@ -312,10 +317,12 @@ error/response mapping and shared transport tests. **Size:** M.
 
 **Prerequisites:** `T05` and `T06`.
 
-- [ ] `CP2` — Review actual transport transcripts and fake adapter dispatch
+- [x] `CP2` — Review actual transport transcripts and fake adapter dispatch
   from AC1, AC2, AC6, AC13: before any product operation is registered, both
   interfaces meet the same deny-before-read and stop–apply–restart revocation
   contract and expose no management or mutation via MCP.
+
+[Redacted transcript and focused checks](../evidence/cp2-shared-boundary.md).
 
 ### T07: Search Mail from both interfaces
 
@@ -593,6 +600,11 @@ Native or workload gates cannot be waived by passing automated tests.
 - 2026-12-11 (`T06`): [interface and redaction evidence](../evidence/t06-interfaces.md).
   The fixture-backed CLI and SDK stdio round trips, paused-process revocation,
   and core-only gate passed. No native features are registered.
+
+- 2026-12-11 (`CP2`): [fixture boundary checkpoint](../evidence/cp2-shared-boundary.md)
+  passed. `T02` still needs the operator-controlled disposable context and
+  real CLI/extension calls. Native feasibility, operation slices, workload
+  sizing, and release remain open; the automated gate is not native evidence.
 
 Record later evidence and blockers with the canonical checkbox they affect;
 preserve IDs and reopen affected checks when behavior or the environment changes.
