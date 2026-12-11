@@ -436,10 +436,11 @@ EventKit adapter method, command/tool and tests. **Size:** S.
   in an event-read-granted calendar; search-only, moved-out-of-scope, stale or
   ambiguous occurrences disclose nothing. Preserve the timed instant/zone
   information and all-day calendar dates.
-- [ ] `T11-V1` — Run focused pytest with dispatch-sensitive AC2 and AC10
+- [x] `T11-V1` — Run focused pytest with dispatch-sensitive AC2 and AC10
   fixtures. Deny missing/denied identically and confirm the search reference
   retrieves the later occurrence, never the first instance, including through
-  a separate CLI invocation.
+  a separate CLI invocation. See
+  [fixture evidence](../evidence/offline-operations.md#t11-calendar-occurrence-read).
 - [ ] `T11-V2` — In the native path round-trip later and detached references,
   timed events across a zone transition, and an all-day event from a non-host
   query zone. Compare the search and read semantics; deny a search-only grant.
@@ -638,6 +639,10 @@ Native or workload gates cannot be waived by passing automated tests.
 - 2026-12-11 (`T10-V1`): Calendar occurrence fixture search passed the
   half-open boundary, non-host time zone, effective-time and work/cap
   matrix. EventKit identity, mapping, and `T10-V2` remain unverified.
+
+- 2026-12-11 (`T11-V1`): exact later-occurrence dereference, search-only
+  denial and timing-only disclosure passed with fixture adapters across
+  both transports. No native EventKit operation is registered.
 
 Record later evidence and blockers with the canonical checkbox they affect;
 preserve IDs and reopen affected checks when behavior or the environment changes.

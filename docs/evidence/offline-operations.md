@@ -80,3 +80,17 @@ uv run --locked --extra mcp pytest tests/core/test_calendar_list.py \
 uv run --locked --extra mcp pytest tests/core/test_calendar_search.py \
   tests/transport/test_calendar_operations.py
 ```
+
+## T11: Calendar occurrence read
+
+- The returned reference identifies the later occurrence, not the series
+  master or first instance. A separate CLI process can use it once a
+  separate read grant is installed; search-only access cannot read it.
+- Both transports return only summary and timing, preserving the timed
+  offset or all-day date form from search. Stale and missing references
+  deny without protected reads.
+
+```sh
+uv run --locked --extra mcp pytest tests/core/test_access.py \
+  tests/core/test_calendar_read.py tests/transport/test_calendar_operations.py
+```

@@ -130,3 +130,40 @@ def test_calendar_search_preserves_dates_instants_and_effective_windows(tmp_path
                 )
 
     asyncio.run(compare())
+
+
+def test_calendar_reference_roundtrip_reads_the_later_exact_instance(tmp_path: Path) -> None:
+    store = FilePolicyStore(tmp_path / "policy")
+    store.change(Grant(Operation.CALENDAR_SEARCH, CALENDAR_FIRST), enabled=True)
+    child = ["-m", "tests.transport.operations_entry", str(tmp_path)]
+    request = {"start": "2026-03-29", "end": "2026-03-30", "time_zone": "Europe/Prague"}
+    result = call_cli(child, Operation.CALENDAR_SEARCH, request)
+    events = json.loads(result.stdout)["data"]["events"]
+    dated, later = events
+    assert later["reference"] == CALENDAR_LATER.key
+    rejected = call_cli(child, Operation.CALENDAR_READ, {"reference": later["reference"]})
+    assert json.loads(rejected.stdout) == {"error": "unavailable"}
+    store.change(Grant(Operation.CALENDAR_READ, CALENDAR_FIRST), enabled=True)
+
+    async def compare() -> None:
+        params = StdioServerParameters(command=sys.executable, args=[*child, "mcp"], cwd=ROOT)
+        async with (
+            asyncio.timeout(10),
+            stdio_client(params) as (receive, send),
+            ClientSession(receive, send) as session,
+        ):
+            await session.initialize()
+            for event in (later, dated):
+                query = {"reference": event["reference"]}
+                response = await session.call_tool(Operation.CALENDAR_READ.value, query)
+                local = await asyncio.to_thread(call_cli, child, Operation.CALENDAR_READ, query)
+                payload = json.loads(local.stdout)
+                assert response.structured_content == payload
+                assert payload["data"] == {"summary": event["summary"], "timing": event["timing"]}
+            for reference, error in (("absent", "unavailable"), (1, "invalid_request")):
+                query = {"reference": reference}
+                response = await session.call_tool(Operation.CALENDAR_READ.value, query)
+                local = await asyncio.to_thread(call_cli, child, Operation.CALENDAR_READ, query)
+                assert response.structured_content == json.loads(local.stdout) == {"error": error}
+
+    asyncio.run(compare())

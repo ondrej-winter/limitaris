@@ -5,16 +5,16 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from limitaris.core.access import InvalidRequestError, Operation
-from limitaris.core.calendar import AllDay, CalendarWindow, list_sources, search_events
+from limitaris.core.access import InvalidRequestError, Operation, Reference, SourceKind
+from limitaris.core.calendar import AllDay, CalendarWindow, list_sources, read_event, search_events
 from limitaris.interfaces.contract import Success, endpoint
 from limitaris.interfaces.time_values import calendar_bound
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from limitaris.core.access import Access, Source
-    from limitaris.core.calendar import CalendarListing, CalendarSearch, Timing
+    from limitaris.core.access import Access, ScopedReader, Source
+    from limitaris.core.calendar import CalendarListing, CalendarSearch, EventDetail, Timing
     from limitaris.core.scan import Limits
     from limitaris.interfaces.contract import Endpoint, JsonObject, JsonValue
 
@@ -100,5 +100,29 @@ def search_endpoint(reader: CalendarSearch, limits: Limits) -> Endpoint:
         },
         required=("start", "end"),
         decode=_search_window,
+        handle=call,
+    )
+
+
+def _read_reference(fields: Mapping[str, object]) -> Reference:
+    value = fields["reference"]
+    if not isinstance(value, str):
+        raise InvalidRequestError
+    return Reference(SourceKind.CALENDAR, value)
+
+
+def read_endpoint(reader: ScopedReader[EventDetail]) -> Endpoint:
+    """Create the shared read route for an independently granted occurrence."""
+
+    async def call(access: Access, sources: tuple[Source, ...], reference: Reference) -> Success:
+        event = read_event(access, sources, reference, reader)
+        return Success({"summary": event.summary, "timing": _wire_timing(event.timing)})
+
+    return endpoint(
+        Operation.CALENDAR_READ,
+        "Read one exact occurrence from an independently granted calendar.",
+        {"reference": {"type": "string", "maxLength": 256}},
+        required=("reference",),
+        decode=_read_reference,
         handle=call,
     )

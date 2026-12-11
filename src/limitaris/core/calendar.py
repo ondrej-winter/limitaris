@@ -14,7 +14,7 @@ from limitaris.core.scan import Batch, Matches, collect
 if TYPE_CHECKING:
     from datetime import date, tzinfo
 
-    from limitaris.core.access import Access, Resolved, Source
+    from limitaris.core.access import Access, Reference, Resolved, ScopedReader, Source
     from limitaris.core.scan import Limits
 
 _MAX_CALENDAR_NAME = 4096
@@ -209,3 +209,24 @@ async def search_events(
         complete,
         len(matches) > limits.results,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class EventDetail:
+    """The two values an event-read grant can disclose."""
+
+    summary: str
+    timing: Timing
+
+
+def read_event(
+    access: Access,
+    requested: tuple[Source, ...] | None,
+    reference: Reference,
+    adapter: ScopedReader[EventDetail],
+) -> EventDetail:
+    """Dereference an exact current occurrence, never an arbitrary series member."""
+    event = access.read(Operation.CALENDAR_READ, reference, requested, adapter)
+    if len(event.summary) > _MAX_SUMMARY:
+        raise UnavailableError
+    return event

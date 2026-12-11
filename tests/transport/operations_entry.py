@@ -17,10 +17,18 @@ from limitaris.core.access import (
     Source,
     SourceKind,
 )
-from limitaris.core.calendar import AllDay, CalendarSource, CalendarWindow, Occurrence, Timed
+from limitaris.core.calendar import (
+    AllDay,
+    CalendarSource,
+    CalendarWindow,
+    EventDetail,
+    Occurrence,
+    Timed,
+)
 from limitaris.core.mail import MailBody, MailCandidate
 from limitaris.core.scan import Batch, Limits
 from limitaris.interfaces.calendar import list_endpoint
+from limitaris.interfaces.calendar import read_endpoint as calendar_read_endpoint
 from limitaris.interfaces.calendar import search_endpoint as calendar_search_endpoint
 from limitaris.interfaces.cli import run_cli
 from limitaris.interfaces.mail import read_endpoint, search_endpoint
@@ -48,6 +56,11 @@ CALENDAR_LATER = Reference(SourceKind.CALENDAR, "fixture-later-occurrence")
 CALENDAR_ALL_DAY = Reference(SourceKind.CALENDAR, "fixture-all-day")
 _ZONE = ZoneInfo("Europe/Prague")
 EVENTS = (
+    Occurrence(
+        Resolved(CALENDAR_FIRST, Reference(SourceKind.CALENDAR, "fixture-series-first")),
+        "Earlier series fixture",
+        Timed(datetime(2026, 3, 22, 0, 30, tzinfo=_ZONE), datetime(2026, 3, 22, 4, tzinfo=_ZONE)),
+    ),
     Occurrence(
         Resolved(CALENDAR_FIRST, CALENDAR_LATER),
         "Later detached fixture",
@@ -95,6 +108,26 @@ class Calendars:
     async def still_in_source(self, identity: Resolved) -> bool:
         return any(row.identity == identity for row in EVENTS)
 
+    def locate(self, scope: tuple[Source, ...], reference: Reference) -> Resolved | None:
+        return next(
+            (
+                row.identity
+                for row in EVENTS
+                if row.identity.source in scope and row.identity.reference == reference
+            ),
+            None,
+        )
+
+    def read_scoped(self, identity: Resolved) -> ScopedRecord[EventDetail] | None:
+        return next(
+            (
+                ScopedRecord(identity, EventDetail(row.summary, row.timing))
+                for row in EVENTS
+                if row.identity == identity
+            ),
+            None,
+        )
+
 
 @dataclass(frozen=True)
 class Mail:
@@ -138,6 +171,7 @@ def main() -> int:
         read_endpoint(mail, READ_LIMIT),
         list_endpoint(calendars, Limits()),
         calendar_search_endpoint(calendars, Limits()),
+        calendar_read_endpoint(calendars),
     )
     if sys.argv[2] == "cli":
         return run_cli(sys.argv[3:], store=store, endpoints=endpoints)
