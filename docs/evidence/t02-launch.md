@@ -1,9 +1,9 @@
 # T02: Disposable Codex stdio launch
 
-**Status:** Both real Codex clients returned the expected probe result in the
-VM. Extension stdio observations require reconciliation and session cleanup
-is pending, so T02 remains open. Do not start the native probes on a live
-account.
+**Status: Passed in the disposable UTM guest.** Both installed Codex clients
+returned the expected result without an Internet socket. The VS Code stdio
+observation was reconciled and the temporary entry was removed. This is
+no-data launch evidence only; it does not authorize or verify native reads.
 
 ## Development Mac inventory and evidence
 
@@ -14,8 +14,8 @@ account.
 | VS Code extension | Extension 26.1209.21055 present on disk (also 26.1204.51411); the active instance/version has not been observed |
 | SDK | Official MCP Python SDK 2.3.0, installed via the locked `mcp` extra |
 | SDK subprocess | `uv run --locked --extra mcp pytest tests/transport/test_launch_probe.py`; a real SDK client listed one tool and received the constant response over stdio with empty server stderr. This is not Codex evidence. |
-| Disposable context | Current workspace is under the operator's regular account. No operator-provided disposable, signed-in Codex context with synthetic-only fixtures was identified. Normal client config, native stores and permissions were not changed or opened. |
-| Codex CLI / extension | Actual tool calls, process ancestry, and listening-socket checks pending separately in both clients. |
+| Disposable context | The development checkout used the operator's regular login; the real client checks below ran separately in the UTM guest. No host configuration, native stores or permissions were changed. |
+| Codex CLI / extension | Not exercised on the development Mac; see the guest evidence below. |
 
 ## VM evidence (2026-12-11)
 
@@ -31,13 +31,33 @@ script at that revision.
 | Context | Separate signed-in Codex home in the VM; real `codex exec --ephemeral` session | Isolated VS Code profile; active bundled `codex` executable was under extension directory `openai.chatgpt-26.1209.21055-darwin-arm64`. |
 | Launch | `<checkout>/.venv/bin/python <checkout>/scripts/stdio_probe.py`; probe's direct parent was the `codex` client, launched by a shell under the operator's Codex CLI | `<checkout>/.venv/bin/python <checkout>/scripts/stdio_probe.py`; observed chain `python` → `codex` → `Code Helper (Plugin)` → `Code`. |
 | Actual tool result | The completed `launch_probe` tool event contained `{"probe":"limitaris-stdio-ok"}` as structured data; no shell tool was called in the session | Real extension MCP tool returned structured `{"probe":"limitaris-stdio-ok"}` with no tool error. |
-| Sockets and stdio | `lsof -nP -a -p PID -i` listed no Internet socket while the probe was alive. The protocol result decoded successfully; no probe or protocol diagnostics appeared on captured CLI stderr. | Prepared observer listed no Internet socket, emitted no lsof error, and confirmed the probe PID remained alive. Structured response decoded. Separate live descriptor check unexpectedly showed stdin on `/dev/null` and stdout/stderr on the same pipe; clean, separate protocol/diagnostic streams are not established by this observation. |
-| Cleanup | The CLI exited and no process matched the probe command. Keep the temporary MCP entry only until the extension check finishes. | Pending: active session must close before removing the temporary probe entry and checking for process exit. |
+| Sockets and stdio | `lsof -nP -a -p PID -i` listed no Internet socket while the probe was alive. The protocol result decoded successfully; no probe or protocol diagnostics appeared on captured CLI stderr. | Prepared observer listed no Internet socket, emitted no lsof error, and confirmed the probe PID remained alive. Structured response decoded. A verification run in a freshly reopened isolated profile confirmed three distinct inherited pipes. The fixed stderr marker did not appear in the reported structured result. See the reconciliation below. |
+| Cleanup | The CLI exited and no process matched the probe command. No CLI probe remained after exit; the shared disposable entry was removed after extension verification. | Closed the isolated window; the exact probe process search returned no matches. Restored the original script; removed only the named MCP entry and verified the guest checkout was clean. |
 
 The extension observer initially failed because sandboxed `ps` was denied; the
 read-only escalated observer succeeded. A separate escalated `ps` and `lsof`
-check confirmed the active extension executable and the descriptor observation
-above. No Mail or Calendar data or permissions were accessed.
+check confirmed the active extension executable. The two guest evidence
+commits were recovered into the development checkout as `2aeede1` and
+`92a6650`.
+
+### Extension stdio reconciliation
+
+During the original probe run, a live `lsof` view showed descriptor 0 as
+`/dev/null`, descriptors 1 and 2 sharing the diagnostic pipe, and two
+additional distinct pipe descriptors. This matches the installed MCP SDK
+2.3.0's `mcp.server.stdio.stdio_server` implementation: it duplicates the
+original protocol descriptors before diverting the ordinary descriptors.
+
+The follow-up temporarily observed `os.fstat` for descriptors 0, 1 and 2
+before handing control to the unchanged probe. Both starts in the fresh
+isolated profile had three FIFO endpoints distinct by device and inode.
+A fixed synthetic diagnostic was written to descriptor 2. VS Code again
+reported the expected successful structured response without the marker;
+the preceding unmodified run also showed the JSON result directly in the
+expanded tool event. The live process observer reconfirmed extension ancestry,
+no Internet socket and a still-running probe. The temporary observer was
+removed by restoring the original script. No Mail or Calendar data or
+permissions were accessed.
 
 The first CLI attempt started the probe but could not display the tool
 approval prompt in noninteractive mode; it was not a successful call.

@@ -40,9 +40,13 @@ publish.
   81 isolated core tests and an installed-wheel smoke check. The Mail
   AppleScript compiled and the Swift EventKit probe linked on the host;
   neither ran against a native store.
-- Production registration is deliberately empty. Real-client launch
-  (`T02`), native feasibility (`T03` and `T04`), shipped native operations
-  and release acceptance are **not verified**.
+- [T02](../evidence/t02-launch.md) passed for both installed clients in the
+  original UTM guest. Repeat it if the guest, client or launch configuration
+  changes; otherwise proceed to `T03` and `T04` after confirming the guest
+  is synthetic-only.
+- Production registration is deliberately empty. Native feasibility
+  (`T03` and `T04`), shipped native operations and release acceptance are
+  **not verified**.
 
 ### Confirm the guest before accessing native services
 
@@ -65,7 +69,7 @@ publish.
 
 | Order | Task | Evidence required before closing it |
 | --- | --- | --- |
-| 1 | [T02: no-data stdio launch](../evidence/t02-launch.md) | Run the prepared probe in **real sessions in both the Codex CLI and the VS Code extension**. Record the tool result, redacted process chain, clean stdio and absence of a Limitaris listener. This probe needs no Mail or Calendar permission. |
+| 1 (only if the launch context changed) | [T02: no-data stdio launch](../evidence/t02-launch.md) | Run the prepared probe in **real sessions in both the Codex CLI and the VS Code extension**. Record the tool result, redacted process chain, clean stdio and absence of a Limitaris listener. This probe needs no Mail or Calendar permission. |
 | 2 | [T03: Mail feasibility](../evidence/t03-mail.md) | Use the [VM replay fixtures](../evidence/t12-vm-replay.md). Demonstrate source scope and the effect of moves and replacement, bounded body reads, and lack of observed side effects with valid controls. The installed host Mail dictionary exposed no mailbox ID; account ID plus mailbox name is only a way to select the fixture, not a durable grant. Do not adopt it as an identity fallback. |
 | 3 | [T04: EventKit feasibility](../evidence/t04-calendar.md) | Build the helper on the guest. Record permission attribution and refusal under denied, revoked and write-only permission. Verify exact calendar selection, later/detached occurrence identity, date and zone handling, and bounded work. Counts from the prepared probe alone don't establish a working identity or date mapping. |
 | 4 | CP1, then native operation and final gates | Review the findings against `LIM-001`. Finish and register only operations backed by a verified native strategy. Then follow T12–T14 and the final handoff gates, including the operator's approval of measured workload limits. |

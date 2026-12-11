@@ -10,16 +10,17 @@ last changed in `72c1d4d`) governs behavior and release acceptance. References t
 own IDs. The package and verification harness are in place; no
 native access or release acceptance has been verified.
 
-**Status: Fixture work complete; native verification deferred.** The
-operator will prepare a disposable UTM VM. The shared foundation and
-fixture-only operation checks (`T07-V1`–`T11-V1`) passed. Native Mail and
+**Status: T02 passed in the UTM guest.** The shared foundation and
+fixture-only operation checks (`T07-V1`–`T11-V1`) also passed. Native Mail and
 Calendar remain unverified and are not registered.
 
-**Next implementation action:** Run the [prepared `T02` probe](../evidence/t02-launch.md)
-in both installed Codex clients in the VM, then run `T03` and `T04` using
-the [replay inputs](../evidence/t12-vm-replay.md). Apply the findings to the
-native adapters before registering operations. Offline verification does
-not satisfy a native or release gate.
+**Next implementation action:** Confirm the guest is synthetic-only before
+accessing either native store. Run [T03](../evidence/t03-mail.md) and
+[T04](../evidence/t04-calendar.md) with the
+[replay inputs](../evidence/t12-vm-replay.md). Apply the findings to the native
+adapters before registering operations. The
+[T02 no-data launch evidence](../evidence/t02-launch.md) is not native or
+release acceptance.
 
 ## Scope and implementation decisions
 
@@ -145,7 +146,7 @@ test instructions in the existing `README.md`. **Size:** S.
 
 ### T02: Establish the supported launch context
 
-- [ ] `T02` — Prove a minimal synthetic stdio launch from each installed Codex client.
+- [x] `T02` — Prove a minimal synthetic stdio launch from each installed Codex client.
 
 **Basis:** R4, R13, AC12; separate probe avoids mistaking future standalone
 native success for Codex launch success. **Entry:** `T01` harness, intended Mac,
@@ -153,12 +154,12 @@ the Codex CLI and VS Code extension, operator-controlled disposable fixtures,
 and ability to observe permission attribution without granting production
 access. **Targets:** Proposed local probe and redacted launch runbook. **Size:** M.
 
-- [ ] `T02-AC1` — Record the macOS and client versions, installed launch
+- [x] `T02-AC1` — Record the macOS and client versions, installed launch
   command and process chain, stdio configuration, permission attribution
   method, and synthetic-only setup/reset procedure for both clients. Use the
   SDK selected in `T01`; the probe does not depend on product handlers or
   prove a native helper's identity. No HTTP listener or provider credentials.
-- [ ] `T02-V1` — In a real session in each client, invoke a no-data probe and
+- [x] `T02-V1` — In a real session in each client, invoke a no-data probe and
   observe its response, process/launch identity, and lack of a Limitaris
   network listener; keep diagnostic output off the protocol stream.
 
@@ -649,6 +650,11 @@ Native or workload gates cannot be waived by passing automated tests.
   checklist. Validated fixture structure and the probe's continued
   attestation over SDK stdio using a stub helper. No T12 native acceptance
   checks are closed.
+
+- 2026-12-11 (`T02`): reconciled the live VS Code descriptor view with
+  SDK 2.3.0 behavior and verified separate launch pipes with a no-data marker.
+  Both real-client results, socket checks and isolated probe cleanup are
+  recorded. No native data or permissions were exercised.
 
 Record later evidence and blockers with the canonical checkbox they affect;
 preserve IDs and reopen affected checks when behavior or the environment changes.
