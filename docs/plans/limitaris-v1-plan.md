@@ -227,6 +227,8 @@ and recurrence semantics share this setup.
   the helper's permission attribution and packaging/setup constraints.
   Proceed only with a demonstrated scoped strategy.
 
+[Prepared EventKit probe and VM procedure](../evidence/t04-calendar.md).
+
 **Discovery limit:** Use EventKit and synthetic fixtures only. If native evidence
 is inconclusive, leave the affected design blocked rather than choosing an
 identifier or relaxing an accepted boundary.
@@ -612,6 +614,11 @@ Native or workload gates cannot be waived by passing automated tests.
   verification until a UTM VM is ready. Compiled the disposable Mail probe,
   verified safe report parsing, and recorded that the installed Mail
   dictionary exposes no mailbox ID. No live Mail or scope result is claimed.
+
+- 2026-12-11 (`T04` preparation): added a disposable EventKit count probe,
+  an explicit write-only/full-access comparison path, and a VM procedure.
+  Permission attribution, source identity and occurrence/date mapping
+  remain unverified.
 
 Record later evidence and blockers with the canonical checkbox they affect;
 preserve IDs and reopen affected checks when behavior or the environment changes.

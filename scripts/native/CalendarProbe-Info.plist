@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>org.limitaris.disposable-calendar-probe</string>
+    <key>CFBundleName</key>
+    <string>Limitaris Calendar Probe</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Read only the synthetic Limitaris Calendar test fixtures in this disposable VM.</string>
+    <key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+    <string>Test that the calendar probe refuses to read with write-only authorization. It will not write events.</string>
+</dict>
+</plist>

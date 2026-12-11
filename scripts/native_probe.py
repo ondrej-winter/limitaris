@@ -7,14 +7,21 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from mcp.server import MCPServer
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 _ATTESTATION = "limitaris-utm-synthetic-only"
 _MAIL = Path(__file__).with_name("native") / "mail_probe.applescript"
 _FIXTURE_LIMIT = 16
 _MAX_REPORT_BYTES = 64
 _ARG_COUNT = 3
+_CALENDAR_MIN_ARGS = 4
+_SCAN_ARGS = 4
+_CALENDAR_LIMIT = 32
 _MAX_ACCOUNT_KEY = 256
 _MAIL_STATUS = {"scope-unavailable", "fixture-limit", "permission", "timeout", "failed", "invalid"}
 type Report = dict[str, int | bool | str]
@@ -52,6 +59,62 @@ def mail_report(raw: str) -> Report:
     }
 
 
+def calendar_report(raw: str) -> Report:
+    """Reduce EventKit observations to synthetic counts and known states."""
+    text = raw.strip()
+    if text in _MAIL_STATUS:
+        return {"status": text}
+    status = text.removeprefix("status:")
+    if text != status and status in {
+        "full-access",
+        "write-only",
+        "not-determined",
+        "denied",
+        "restricted",
+        "unknown",
+    }:
+        return {"status": status}
+    match = re.fullmatch(
+        r"ok:([0-9]{1,2}):([0-9]{1,2}):([0-9]{1,2}):([0-9]{1,2}):([0-9]{1,2}):([01])", text
+    )
+    if match is None:
+        return {"status": "failed"}
+    examined, all_day, detached, original, wrong, capped = map(int, match.groups())
+    if examined > _CALENDAR_LIMIT or max(all_day, detached, original, wrong) > examined:
+        return {"status": "failed"}
+    return {
+        "status": "ok",
+        "examined": examined,
+        "all_day": all_day,
+        "detached": detached,
+        "original_occurrence_date": original,
+        "wrong_calendar": wrong,
+        "capped": bool(capped),
+    }
+
+
+def _run(command: list[str], timeout: float, decode: Callable[[str], Report]) -> Report:
+    start = time.monotonic()
+    try:
+        result = subprocess.run(  # noqa: S603 - fixed operator configuration, no shell
+            command,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            timeout=timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return {"status": "timeout"}
+    except OSError:
+        return {"status": "failed"}
+    if result.returncode or len(result.stdout) > _MAX_REPORT_BYTES:
+        return {"status": "failed"}
+    return {
+        **decode(result.stdout.decode("ascii", errors="replace")),
+        "elapsed_ms": int((time.monotonic() - start) * 1000),
+    }
+
+
 def _mail_server(marker: Path, account: str) -> None:
     server = MCPServer("limitaris-disposable-mail")
 
@@ -60,40 +123,56 @@ def _mail_server(marker: Path, account: str) -> None:
         """Measure known synthetic fixtures without returning message data."""
         if not probe_allowed(marker):
             return {"status": "not-attested"}
-        start = time.monotonic()
-        try:
-            result = subprocess.run(  # noqa: S603 - fixed executable/script and argv, no shell
-                ["/usr/bin/osascript", str(_MAIL), _ATTESTATION, account],
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                timeout=12,
-                check=False,
-            )
-        except subprocess.TimeoutExpired:
-            return {"status": "timeout"}
-        except OSError:
-            return {"status": "failed"}
-        if result.returncode or len(result.stdout) > _MAX_REPORT_BYTES:
-            return {"status": "failed"}
-        return {
-            **mail_report(result.stdout.decode("ascii", errors="replace")),
-            "elapsed_ms": int((time.monotonic() - start) * 1000),
-        }
+        return _run(["/usr/bin/osascript", str(_MAIL), _ATTESTATION, account], 12, mail_report)
 
     server.run(transport="stdio")
+
+
+def _calendar_server(marker: Path, binary: Path, options: list[str]) -> None:
+    server = MCPServer("limitaris-disposable-calendar")
+
+    @server.tool()
+    def probe_calendar() -> Report:
+        """Run one preconfigured EventKit probe; report no event content."""
+        if not probe_allowed(marker):
+            return {"status": "not-attested"}
+        timeout = 45 if options[0].startswith("request-") else 12
+        return _run([str(binary), _ATTESTATION, *options], timeout, calendar_report)
+
+    server.run(transport="stdio")
+
+
+def _launch(args: list[str], marker: Path) -> bool:
+    if len(args) == _ARG_COUNT and args[0] == "mail" and 1 <= len(args[2]) <= _MAX_ACCOUNT_KEY:
+        _mail_server(marker, args[2])
+        return True
+    if len(args) < _CALENDAR_MIN_ARGS or args[0] != "calendar":
+        return False
+    binary = Path(args[2])
+    if not binary.is_absolute() or binary.name != "CalendarProbe" or not binary.is_file():
+        return False
+    options = args[3:]
+    if options not in (["status"], ["request-read"], ["request-write-only"]) and not (
+        len(options) == _SCAN_ARGS and options[0] == "scan"
+    ):
+        return False
+    _calendar_server(marker, binary, options)
+    return True
 
 
 def main() -> int:
     """Start only an explicitly configured disposable probe."""
     args = sys.argv[1:]
-    if len(args) != _ARG_COUNT or args[0] != "mail" or not 1 <= len(args[2]) <= _MAX_ACCOUNT_KEY:
+    if len(args) < _ARG_COUNT:
         sys.stderr.write("native probe: invalid configuration\n")
         return 2
     marker = Path(args[1])
     if not probe_allowed(marker):
         sys.stderr.write("native probe: missing VM attestation\n")
         return 2
-    _mail_server(marker, args[2])
+    if not _launch(args, marker):
+        sys.stderr.write("native probe: invalid configuration\n")
+        return 2
     return 0
 
 
