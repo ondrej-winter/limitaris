@@ -46,3 +46,17 @@ uv run --locked --extra mcp pytest tests/core/test_mail_search.py \
 uv run --locked --extra mcp pytest tests/core/test_access.py \
   tests/core/test_mail_read.py tests/transport/test_mail_operations.py
 ```
+
+## T09: Calendar listing
+
+- Two granted same-named calendars retain distinct opaque references. The
+  adapter is called with exact granted sources; a denied source or unexpected
+  substitute is never disclosed.
+- CLI and MCP agree on a partial permission failure, all-unavailable
+  permission error, and mixed-scope refusal. Tests distinguish a work cap
+  from observed results omitted by the response cap.
+
+```sh
+uv run --locked --extra mcp pytest tests/core/test_calendar_list.py \
+  tests/transport/test_calendar_operations.py
+```

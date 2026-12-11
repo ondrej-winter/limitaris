@@ -389,9 +389,10 @@ adapter, command/tool and fixture tests. **Size:** S.
 - [ ] `T09-AC1` — Return distinguishable display name/reference pairs for
   granted calendars, even if names match. Omit ungranted calendars; bound the
   response and use the shared permission/incomplete contract on partial access.
-- [ ] `T09-V1` — Run focused pytest across both interfaces for two allowed
+- [x] `T09-V1` — Run focused pytest across both interfaces for two allowed
   same-name calendars and a denied control; assert exact identities and no
-  denied source name, and verify partial and all-unavailable cases.
+  denied source name, and verify partial and all-unavailable cases. See
+  [fixture evidence](../evidence/offline-operations.md#t09-calendar-listing).
 - [ ] `T09-V2` — Repeat the same-name/control case natively with synthetic
   calendars under the selected launch configuration (AC9).
 
@@ -628,6 +629,10 @@ Native or workload gates cannot be waived by passing automated tests.
 - 2026-12-11 (`T08-V1`): bounded plain-text read and distinct empty,
   unavailable, and truncated fixture results passed. The native Mail read
   and `T08-AC1` / `T08-V2` are still open.
+
+- 2026-12-11 (`T09-V1`): same-name Calendar listing and partial
+  permission fixture behavior passed across CLI and MCP. Native exact
+  calendar identity and `T09-AC1` / `T09-V2` remain open.
 
 Record later evidence and blockers with the canonical checkbox they affect;
 preserve IDs and reopen affected checks when behavior or the environment changes.
