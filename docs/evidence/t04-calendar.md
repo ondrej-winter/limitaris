@@ -1,11 +1,12 @@
 # T04: Synthetic EventKit feasibility probe
 
-**In progress.** The real guest CLI from Terminal verified the scoped
+**Feasibility verified.** The real guest CLI from Terminal verified the scoped
 recurrence and zone-boundary replays. The separately launched, signed probe
 app also read the detached occurrence. When the CLI ran under VS Code,
 macOS blocked both Calendar permission requests because the responsible
-process lacked the Calendar entitlement. Permission checks in the actual
-extension remain open.
+process lacked the Calendar entitlement. The actual extension reproduced
+the same attribution. LaunchServices then ran the signed helper from the
+extension and the helper read the expected detached occurrence.
 
 The probe checks authorization status before creating a read-capable event
 store. It treats write-only as no read permission and never writes an event.
@@ -223,10 +224,128 @@ both returned `not-determined` for the same scan before any permission
 request. An app-only Calendar permission reset failed because
 `tccutil` could not resolve the previously authorized app's bundle ID,
 including on retry from Terminal. No permission change was confirmed.
-Packaging for a Codex-launched read, operator denial, revocation in
-System Settings, and a write-only scan still require evidence.
-VS Code had extension `26.1209.22210` installed, so the launch and native
-permission checks for that version are separate from the earlier T02 run.
+These runs established the absent-permission baseline for the follow-up
+checks below.
+
+## Actual VS Code extension attribution (2026-12-11)
+
+In the disposable VS Code profile, extension `26.1209.22210` returned
+`{"probe":"limitaris-stdio-ok"}` from the constant stdio probe. The
+separately configured `request-read` tool returned `not-determined` in
+111 ms. At 20:20:11 CET, the guest's TCC log attributed the Calendar
+request to `com.microsoft.VSCode` as the responsible process,
+`CalendarProbe` as the accessing process, and `calaccessd` as the
+requesting process. TCC identified the missing Calendar entitlement on
+VS Code as the reason for withholding the prompt. The result establishes
+the behavior of the direct child and leaves the separately attributed
+signed-helper path to verify under the actual extension.
+
+### Extension-initiated signed-helper scan
+
+The actual extension invoked a second, disposable MCP entry that launched
+the previously authorized signed app through LaunchServices. The entry
+passed one fixed window and the exact allowed fixture ID from a private
+guest receipt. It returned one examined event, one detached event with an
+original occurrence date, zero wrong-calendar candidates, and no cap in
+137 ms. The helper's saved counter output matched the extension result.
+
+At 20:23:39 CET, the TCC log identified the signed bundle as the accessing
+identity and `calaccessd` as the requesting process. This demonstrates a
+read-capable setup from the installed extension. The disposable launcher
+captured one fixed response in a private temporary directory. The private
+pipe and deadline experiments below inform the shipped launcher.
+
+In a separate guest run, LaunchServices redirected the same signed helper's
+output to a FIFO inside a private directory. Metadata-only discovery
+returned the exact allowed and replacement fixtures once each and omitted
+the stale control ID. Comparing those IDs with the operator's fixture
+receipt required no event read. The exact-source scan sent the expected
+detached occurrence counts through the same kind of pipe. These results
+establish a private pipe option for the packaged helper. Child lifetime
+and daemon cancellation remain open.
+
+The local allowed ID resolved in fresh helper processes. Apple documents
+that a full sync can invalidate this local identifier. If exact lookup no
+longer resolves, the grant yields unavailable and the operator must select
+and grant the current identity. The same-name replacement test exercised
+that refusal. The guest used local calendars throughout.
+[Apple EventKit calendar identifiers](https://developer.apple.com/documentation/eventkit/ekcalendar/calendaridentifier).
+
+### Packaged-helper permission checks
+
+The fresh write-only app returned `write-only` from its request and again
+from a scan of the same synthetic window. The scan returned only the
+authorization status. The same packaged scan, invoked through Codex CLI
+0.177.1 from Terminal, returned `write-only` in 366 ms. The fresh app
+intended for denial returned `full-access` and read the expected detached
+occurrence. That first run did not exercise denial.
+
+The previously authorized second app also read that occurrence on repeat.
+An app-only Calendar reset failed while its bundle was under the temporary
+directory. A verified copy under the guest's `~/Applications` returned
+`full-access` for the same signed identity. With that placement,
+`tccutil reset Calendar` succeeded for that bundle only. The identical
+scan then returned `not-determined` without scan counters. After removing
+the staged copy, the real Codex CLI invoked the helper from its original
+location and also returned only `not-determined` in 266 ms. The successful
+targeted reset establishes grant removal. The explicit denial scenario
+was then exercised separately in System Settings.
+
+The installed VS Code extension repeated both packaged scans. It returned
+only `write-only` in 347 ms and `not-determined` after the app-only reset
+in 273 ms. The two helpers' private output matched the extension results.
+
+A second independent app identity began at `not-determined`. Its foreground
+`request-read` again returned `full-access`, and the follow-up scan read
+the expected fixture. A signed copy of that test app was then staged
+under the guest's `~/Applications` for the operator to set Calendar access
+to None. The staged app still reported `full-access` on the follow-up
+status check. After Calendar access was turned off in System Settings,
+the same signed app returned `denied` for its status and for the exact
+fixture scan, with no scan counts. The real Codex CLI repeated the
+packaged scan and returned only `denied` in 258 ms. The real VS Code
+extension returned only `denied` in 366 ms. Its private output matched.
+The specific denial test setting was cleared and the staged app removed
+from the guest's Applications folder.
+
+LaunchServices emitted a wait warning during the permission sequence.
+Each helper produced a complete result in its dedicated output file.
+The `open -W` exit status alone is insufficient lifecycle evidence for
+the shipped launcher.
+
+### Packaged-helper process lifetime
+
+A no-data lifecycle probe tested `NSWorkspace.openApplication` with
+fresh-instance launch enabled and application substitution disabled. The
+command-line-style test bundle wrote its readiness marker but failed the
+launcher check. With the AppKit application lifecycle, two instances
+reported ready and provided distinct handles. Forcing the first to stop
+left the second running. Stopping the second by its own handle succeeded,
+and both handles reported termination. This test covers termination after
+the launcher gets a handle.
+[Apple NSWorkspace launch API](https://developer.apple.com/documentation/appkit/nsworkspace/openapplication%28at%3Aconfiguration%3Acompletionhandler%3A%29).
+
+A second experiment used a private, single-use pipe to admit work only
+after a verified app launch and before the monotonic deadline. A timely
+no-data helper received the token. An 800 ms startup delay against a
+200 ms deadline caused the launcher to close the pipe. The late helper
+started but received no token and did no work.
+
+The same guard then wrapped the signed EventKit probe. Under a normal
+launch the probe returned the expected single detached occurrence for
+the allowed fixture. Against the 200 ms startup deadline, the delayed
+signed helper refused work before invoking the EventKit probe. In a
+separate run the launcher paused that exact signed helper at the work
+handoff, then stopped it by its application handle after the deadline
+and verified that it emitted no response. These are probe settings.
+The measurements cover helper work and response suppression. They leave
+cancellation inside the EventKit daemon unmeasured.
+
+The signed bundle, exact source lookup, occurrence tuple, finite expanded
+predicate, and callback limit establish a scoped Calendar design for the
+next slice. Shipped operations have their own integration and workload
+checks. The disposable entries and dedicated app grants were cleared after
+the replay. The synthetic sources remain available for the native slices.
 
 ## Build and run only with VM fixtures
 

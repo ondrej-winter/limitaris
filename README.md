@@ -1,9 +1,9 @@
 # Limitaris
 
 Limitaris is being built as a local, read-only Mail and Calendar MCP server for
-Codex with an operator CLI. The shared policy, transport, and five operation
-contracts pass fixture tests. No Mail or Calendar tools are registered in
-production until their native paths are verified.
+Codex with an operator CLI. Calendar listing uses the signed macOS EventKit
+helper. The shared policy, transport, and the other operation contracts also
+have fixture coverage.
 See the [accepted specification](docs/specs/limitaris-v1-spec.md) and
 [implementation plan](docs/plans/limitaris-v1-plan.md).
 
@@ -33,8 +33,47 @@ verification in the intended Mac and Codex launch contexts.
 `src/limitaris/core` owns the policy and port contracts, `adapters` implements
 outbound ports, and `interfaces` hosts the CLI and stdio transport. The base
 distribution needs neither Apple bindings nor an MCP dependency. With the
-locked `mcp` extra installed, `limitaris-mcp` runs the stdio entry point. It
-currently advertises no data tools.
+locked `mcp` extra installed, `limitaris-mcp` runs the stdio entry point.
+
+## Calendar listing on macOS
+
+Build and authorize the helper using the macOS Swift toolchain:
+
+```sh
+mkdir -p "$HOME/Applications"
+sh scripts/native/build_calendar_helper.sh "$HOME/Applications"
+app="$HOME/Applications/Limitaris Calendar.app"
+open -n -W -a "$app" --args authorize
+```
+
+In the macOS prompt, grant **Limitaris Calendar** full Calendar access, the
+EventKit permission required for reads. The helper uses this permission for
+metadata lookups. The app-install location is shared by the CLI and MCP
+server for the current macOS user.
+
+To select a source, run the helper locally with the exact calendar name.
+Use the account and color metadata to distinguish matching entries and
+select the exact ID:
+
+```sh
+"$app/Contents/MacOS/LimitarisCalendar" discover "Calendar name"
+```
+
+Stop both clients' Limitaris servers before changing policy. Copy the
+selected ID into the operator command, then restart the servers:
+
+```sh
+limitaris policy grant calendar_list CALENDAR_ID
+limitaris calendar_list
+```
+
+The `calendar_list` MCP tool and CLI accept an optional `sources` array of
+exact IDs. With omitted scope they list only sources granted for listing.
+The current implementation examines up to 32 sources, returns up to 32
+rows, and allows 12 seconds per listing. Each calendar title is limited
+to 4,096 UTF-8 bytes. A stale ID is unavailable and requires selection
+and a fresh grant if the calendar's ID changes.
+Grant administration and source discovery run at the operator's terminal.
 
 ## Disposable VM verification
 

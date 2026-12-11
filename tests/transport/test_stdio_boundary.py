@@ -10,7 +10,7 @@ from mcp import ClientSession, StdioServerParameters, stdio_client
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_empty_production_stdio_has_no_data_or_management_tools(tmp_path: Path) -> None:
+def test_production_stdio_exposes_only_calendar_listing(tmp_path: Path) -> None:
     async def exercise() -> None:
         # The child uses an injected temporary store, but the production registration.
         params = StdioServerParameters(
@@ -25,7 +25,11 @@ def test_empty_production_stdio_has_no_data_or_management_tools(tmp_path: Path) 
                 ClientSession(receive, send) as session,
             ):
                 await session.initialize()
-                assert (await session.list_tools()).tools == []
+                tools = (await session.list_tools()).tools
+                assert [tool.name for tool in tools] == ["calendar_list"]
+                denied = await session.call_tool("calendar_list", {})
+                assert denied.is_error
+                assert denied.structured_content == {"error": "unavailable"}
                 reply = await session.call_tool("policy_grant_marker", {})
                 assert reply.is_error
                 assert reply.structured_content == {"error": "invalid_request"}
@@ -36,7 +40,7 @@ def test_empty_production_stdio_has_no_data_or_management_tools(tmp_path: Path) 
     asyncio.run(exercise())
 
 
-def test_production_cli_help_does_not_expose_fixture_or_data_commands(tmp_path: Path) -> None:
+def test_production_cli_help_exposes_listing_without_fixture_commands(tmp_path: Path) -> None:
     output = subprocess.run(
         [sys.executable, "-m", "limitaris.interfaces.cli", "--help"],
         cwd=tmp_path,
@@ -46,6 +50,7 @@ def test_production_cli_help_does_not_expose_fixture_or_data_commands(tmp_path: 
         timeout=10,
     )
     assert "policy" in output.stdout
+    assert "calendar_list" in output.stdout
     assert "mail_read" not in output.stdout
     assert "fixture" not in output.stdout
     assert output.stderr == ""
@@ -97,7 +102,7 @@ def test_pre_core_sdk_validation_never_echoes_submitted_markers(tmp_path: Path) 
         assert process.returncode == 0
     assert "result" in responses[0]
     assert all("error" in response for response in responses[1:3])
-    assert responses[3]["result"]["tools"] == []
+    assert [tool["name"] for tool in responses[3]["result"]["tools"]] == ["calendar_list"]
     assert responses[4]["result"]["structuredContent"] == {"error": "invalid_request"}
     for marker in (
         "fixture-tool-name-marker",

@@ -10,25 +10,19 @@ last changed in `72c1d4d`) governs behavior and release acceptance. References t
 their own IDs. The package and verification harness are in place. Native
 feasibility and release acceptance remain open.
 
-**Status: T02 passed; T04 is in progress in the UTM guest.** The shared
+**Status: T02 and T04 passed in the UTM guest.** The shared
 foundation and fixture-only operation checks (`T07-V1`–`T11-V1`) also passed.
 The guest Codex CLI reached the Mail account lookup and verified Calendar's
-scoped recurrence and zone-boundary replays from Terminal. The separately
-launched probe app also read a scoped detached occurrence. macOS blocked
-the CLI's Calendar permission prompt under VS Code because the responsible
-process lacked the Calendar entitlement. Both native integrations remain
-unregistered.
+scoped recurrence and zone-boundary replays from Terminal. The actual
+VS Code extension read the expected detached occurrence through the
+signed helper. macOS withheld the permission prompt for a direct child
+of VS Code. Both native integrations remain unregistered.
 
-**Next implementation action:** Resume in the confirmed synthetic-only guest.
-Repeat the [T02 no-data launch check](../evidence/t02-launch.md) with the
-updated VS Code extension, then record the Calendar authorization result
-and attribution from that same client. Exercise the remaining
-[T04 scan refusals](../evidence/t04-calendar.md#standalone-permission-checks)
-after denial, revocation, and write-only access.
-[T03](../evidence/t03-mail.md) can proceed independently in the
-same guest. Apply the findings before registering operations. The
-[T02 no-data launch evidence](../evidence/t02-launch.md) is not native or
-release acceptance.
+**Next implementation action:** Complete the
+[T09 native listing replay](../evidence/t09-calendar-list.md) in the VS Code
+extension. The signed helper, operator CLI, and real Codex CLI have already
+verified the expected same-name listing and ungranted control.
+[T03](../evidence/t03-mail.md) can proceed independently in the same guest.
 
 ## Scope and implementation decisions
 
@@ -71,7 +65,7 @@ release acceptance.
 
 | ID | Decision or open question | Required evidence and blocking point |
 | --- | --- | --- |
-| Q1 | **Launch verified in the UTM guest.** Both clients passed the stdio check. macOS attributed the supported CLI's Calendar requests to Terminal when launched there. Native caller attribution for the extension remains open. | `T02` records stdio launch and how to attribute native permissions. `T03` and `T04` establish native caller behavior under each client. Fixture-backed `T06` is complete. |
+| Q1 | **Launch verified in the UTM guest.** Both clients passed the stdio check. Calendar reads succeeded under Terminal and from the actual extension through the signed helper. macOS attributed the latter read to the helper's bundle. | `T03` establishes native Mail caller behavior. `T04` verified the Calendar permission states and a bounded launch strategy. Fixture-backed `T06` is complete. |
 | Q2 | Can native Mail identify the correct mailbox and constrain both metadata and body reads to it, including moves or replacement, without provoking forbidden side effects? | `T03` documents the scoped-read mechanism, known failure modes and evidence; blocks native `T07`–`T08`. If proof fails, leave the affected behavior blocked and revisit the spec explicitly; no fallback. |
 | Q3 | Can the EventKit path safely identify calendars and individual effective occurrences, and preserve date/zone semantics? | `T04` records the source/occurrence strategy and supported permission setup; blocks native `T09`–`T11`. Unverifiable identities fail closed; an identifier lookup returning the first occurrence is not an acceptable substitute. |
 | Q4 | **Procedure confirmed:** Stop–apply–restart; no live reload. An update is refused while an old-policy process can still serve requests. | `T05` builds and tests the cross-process update guard and effective-time contract; `T06` tests actual output across shutdown and restart. `CP2` gates feature exposure. |
@@ -214,7 +208,7 @@ probe is a finding, not conformance.
 
 ### T04: Test native Calendar feasibility
 
-- [ ] `T04` — Determine whether the EventKit read and identity path is viable.
+- [x] `T04` — Determine whether the EventKit read and identity path is viable.
 
 **Basis:** R3–R5, R9–R12; spec native gate. **Entry:** `T02` launch evidence for
 the client being probed and disposable calendars/events with controllable
@@ -222,15 +216,15 @@ native permissions. **Targets:** Proposed Swift/EventKit probe, fixture setup
 and redacted feasibility record. **Size:** M; calendar identity, permission
 and recurrence semantics share this setup.
 
-- [ ] `T04-AC1` — Record the read-capable setup and safe handling of denial,
+- [x] `T04-AC1` — Record the read-capable setup and safe handling of denial,
   revocation and write-only permission. Demonstrate scoped native reads and how
   calendar identity survives restart/sync or fails closed on replacement.
   Record how the operator selects the exact calendar without reading events.
-- [ ] `T04-AC2` — Identify an occurrence representation that can retrieve a
+- [x] `T04-AC2` — Identify an occurrence representation that can retrieve a
   later or detached occurrence without substituting the first series event.
   Establish a strategy for all-day dates in another query zone and for detecting
   or preventing native window shortening and bounding native enumeration/time.
-- [ ] `T04-V1` — Exercise the above under `T02` with same-named calendars,
+- [x] `T04-V1` — Exercise the above under `T02` with same-named calendars,
   absent/denied/write-only/read-capable permissions, timed and all-day events,
   and a moved occurrence. Record source and occurrence assertions, read scope,
   the helper's permission attribution and packaging/setup constraints.
@@ -395,7 +389,7 @@ command/tool and tests. **Size:** M.
 native calendar identity. **Targets:** Proposed Calendar list use case, EventKit
 adapter, command/tool and fixture tests. **Size:** S.
 
-- [ ] `T09-AC1` — Return distinguishable display name/reference pairs for
+- [x] `T09-AC1` — Return distinguishable display name/reference pairs for
   granted calendars, even if names match. Omit ungranted calendars; bound the
   response and use the shared permission/incomplete contract on partial access.
 - [x] `T09-V1` — Run focused pytest across both interfaces for two allowed
@@ -403,7 +397,8 @@ adapter, command/tool and fixture tests. **Size:** S.
   denied source name, and verify partial and all-unavailable cases. See
   [fixture evidence](../evidence/offline-operations.md#t09-calendar-listing).
 - [ ] `T09-V2` — Repeat the same-name/control case natively with synthetic
-  calendars under the selected launch configuration (AC9).
+  calendars under the selected launch configuration (AC9). See the
+  [native replay results](../evidence/t09-calendar-list.md).
 
 ### T10: Find effective Calendar occurrences
 
@@ -695,6 +690,52 @@ Native or workload gates cannot be waived by passing automated tests.
   The repeated local quality gate passed with 111 tests and 81 isolated
   core tests. Extension attribution, permission refusals, and native
   daemon work and cancellation remain open.
+
+- 2026-12-11 (`T02` refresh and `T04`, in progress): The updated VS Code
+  extension returned the constant stdio result and `not-determined` from
+  `request-read` in 111 ms. TCC identified VS Code as the responsible
+  process and withheld the prompt over the missing Calendar entitlement.
+  The signed-helper path still needs verification from the extension.
+
+- 2026-12-11 (`T04`, in progress): The extension's MCP call launched the
+  signed helper through LaunchServices and read the expected detached
+  occurrence in 137 ms. TCC identified the signed bundle as the accessing
+  identity. A guest replay transferred discovery metadata and scan counts
+  over a private pipe. The standalone helper and real CLI both refused
+  the scan under write-only access. The second app acquired full access
+  and verified its scan. After staging a copy under the guest's
+  `~/Applications`, an app-only Calendar reset succeeded. The standalone
+  scan and real CLI then refused the same read. Operator denial remains
+  open.
+
+- 2026-12-11 (`T04`, in progress): A no-data lifecycle check stopped
+  either of two isolated helper instances by its own application handle.
+  The launch deadline before a handle is available and EventKit daemon
+  cancellation remain unverified.
+
+- 2026-12-11 (`T04`, in progress): The real VS Code extension also refused
+  the two packaged scans under write-only access and after the app-only
+  reset. Both results contained only the authorization state and elapsed
+  time. Explicit denial remains open.
+
+- 2026-12-11 (`T04-AC1`): With Calendar access turned off in System
+  Settings, the staged signed app returned `denied` before scanning the
+  fixture. The real CLI repeated the refusal. Source selection from
+  metadata, same-name replacement, and the fresh-process exact lookup
+  are documented. The extension's explicit denial replay remains open.
+
+- 2026-12-11 (`T04-V1`): The real VS Code extension returned
+  `denied` in 366 ms with no scan counters. Both clients have scoped
+  Calendar read and permission-refusal evidence. Native enumeration
+  deadlines and cancellation remain under `T04-AC2`.
+
+- 2026-12-11 (`T04-AC2` and `T04` passed): The signed EventKit probe
+  reproduced the expected detached occurrence and refused to start work
+  after a forced launch delay. Stopping a stalled instance by its handle
+  produced no scan response. This supports a bounded launcher alongside
+  the measured callback cap and expanded predicate. EventKit daemon
+  cancellation remains unmeasured. `T09` can proceed independently of
+  the Mail feasibility work.
 
 Record later evidence and blockers with the canonical checkbox they affect;
 preserve IDs and reopen affected checks when behavior or the environment changes.

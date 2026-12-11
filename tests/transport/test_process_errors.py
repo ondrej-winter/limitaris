@@ -34,7 +34,7 @@ def test_stdio_entry_uses_only_production_registration(tmp_path: Path, monkeypat
     server = Mock(return_value=0)
     monkeypatch.setattr(mcp_stdio, "run_stdio", server)
     assert mcp_entry.main() == 0
-    server.assert_called_once_with(store, ())
+    server.assert_called_once_with(store, mcp_entry.PRODUCTION_ENDPOINTS)
     assert capsys.readouterr() == ("", "")
 
 

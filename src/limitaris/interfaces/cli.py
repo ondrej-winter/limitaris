@@ -28,7 +28,7 @@ from limitaris.interfaces.contract import (
     dispatch,
     encode,
 )
-from limitaris.interfaces.registration import PRODUCTION_ENDPOINTS
+from limitaris.interfaces.registration import CALENDAR, PRODUCTION_ENDPOINTS
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -162,7 +162,7 @@ def run_cli(
 
 def main() -> int:
     """Run the installed operator CLI."""
-    return run_cli()
+    return run_cli(select=CALENDAR.select)
 
 
 if __name__ == "__main__":

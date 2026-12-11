@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key>
+    <string>LimitarisCalendar</string>
+    <key>CFBundleIdentifier</key>
+    <string>org.limitaris.calendar-helper</string>
+    <key>CFBundleName</key>
+    <string>Limitaris Calendar</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Read calendar metadata for the exact calendars you grant to Limitaris.</string>
+</dict>
+</plist>

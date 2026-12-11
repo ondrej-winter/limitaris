@@ -65,6 +65,17 @@ The retry used a CLI-only, per-tool approval override for the
 constant-output probe. See the [Codex MCP configuration reference](https://learn.chatgpt.com/docs/extend/mcp?surface=cli).
 The override did not change the IDE or authorize any native access.
 
+### Updated extension launch (2026-12-11)
+
+The operator ran the no-data tool again in the disposable VS Code profile
+with extension `26.1209.22210` and reported the structured result
+`{"probe":"limitaris-stdio-ok"}`. The live observer found the stdio
+probe and the direct Calendar probe under the extension's bundled
+`codex`, with `Code Helper (Plugin)` and VS Code as ancestors. No
+Internet socket was listed for either probe. The separate Calendar
+tool result and native caller attribution are recorded in
+[T04](t04-calendar.md#actual-vs-code-extension-attribution-2026-12-11).
+
 ## Run in a disposable context
 
 1. Use an operator-controlled disposable macOS login or VM with no production
