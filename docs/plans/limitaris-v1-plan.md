@@ -7,18 +7,14 @@ CLI that enforces the same source- and operation-specific grants. The
 [accepted v1 specification](../specs/limitaris-v1-spec.md) (`LIM-001`, revision 2,
 last changed in `72c1d4d`) governs behavior and release acceptance. References to
 `R1`–`R14` and `AC1`–`AC13` below belong to that spec; plan checkboxes have their
-own IDs. The repo has documentation and skill configuration, but no app, package
-manifest, tests, or runtime validation commands.
+own IDs. The package and verification harness are in place; no
+native access or release acceptance has been verified.
 
-**Readiness: Needs revision.** The operator confirmed the planning decisions on
-2026-12-11. The package and fake-backed interface work can proceed, but the
-project's verification commands do not exist yet, production adapter choices
-depend on native probes, and release limits require measurements and operator
-confirmation.
+**Status: In progress.** Production adapter choices depend on native probes,
+and release limits require measurements and operator confirmation.
 
-**Next implementation action:** `T01`, then the independent launch probe
-(`T02`, once a disposable test context is available) and fake-backed policy
-and interface tasks (`T05` → `T06`). This review covers the plan only.
+**Next implementation action:** Prepare `T02`; if the disposable native test
+context is unavailable, continue with `T05` → `T06` and `CP2`.
 
 ## Scope and implementation decisions
 
@@ -102,15 +98,15 @@ and interface tasks (`T05` → `T06`). This review covers the plan only.
 
 ## Verification convention
 
-The repo has no product runner. The installed skill template
-[`Makefile.template`](../../.agents/skills/bootstrap-python-app/assets/Makefile.template)
-shows `uv run pytest`, but it is not an active project command.
+The [development checks](../../README.md#development-checks) are run from
+the repository root and must exit 0.
 
-- **Focused pytest, core-only environment, and final automated gate:** Unknown —
-  discover in `T01` before `T01-V1`. Record exact commands from
-  the resulting project config, working directory, dependency groups, and
-  expected status; hereafter “focused pytest” and “automated gate” refer to
-  those documented commands.
+- **Focused pytest:** `uv run --locked --no-default-groups --group core-test
+  pytest tests/core` (add a file or `-k` for narrower checks); transport uses
+  `uv run --locked --extra mcp pytest tests/transport` once tests exist.
+  **Isolated core-only suite:** `make core-test`. **Automated gate:**
+  `make quality` (check-only formatting, lint, type, imports, tests with
+  coverage, isolated core-only tests, and installed-wheel smoke).
 - **Installed Codex stdio launch and native checks:** Unknown — discover in
   `T02` before `T03-V1` or `T04-V1`; document launch/configuration and test
   context for both clients. Use a demonstrated client for focused native
@@ -126,18 +122,18 @@ shows `uv run pytest`, but it is not an active project command.
 
 ### T01: Establish the Python package and test harness
 
-- [ ] `T01` — Establish the project and reproducible verification entry points.
+- [x] `T01` — Establish the project and reproducible verification entry points.
 
 **Basis:** R14 and prerequisite for product code and tests. **Entry:** None.
 **Targets:** Proposed `pyproject.toml`, uv lockfile, package/test skeleton and
 test instructions in the existing `README.md`. **Size:** S.
 
-- [ ] `T01-AC1` — Python 3.13, uv, and pytest are declared and reproducible; separate
+- [x] `T01-AC1` — Python 3.13, uv, and pytest are declared and reproducible; separate
   native/transport dependencies so a clean core test install needs neither.
   Declare and lock the SDK separately from the core test environment. Define
   focused, core-only and final automated checks, including packaging, typing
   and import boundaries.
-- [ ] `T01-V1` — Use the documented commands from the repo root in a clean
+- [x] `T01-V1` — Use the documented commands from the repo root in a clean
   core-only environment; check interpreter and tool versions, package import,
   dependency absence, and passing smoke suite. Confirm the final gate invokes
   the declared checks without silently fixing files.
@@ -573,6 +569,14 @@ Native or workload gates cannot be waived by passing automated tests.
   client probes, and tightened checks for revocation, redaction, partial
   permissions and the installed release path. Task/check IDs and the accepted
   spec are unchanged.
+
+- 2026-12-11 (`T01`): macOS 27.2.1 (26B131), CPython 3.13.15, uv
+  0.13.14, pytest 9.2.0; package bootstrap smoke suite, no data fixtures.
+  `make quality` passed (6 tests, 100% branch-enabled coverage, two import
+  contracts, isolated core install with 6 passing tests and no MCP/Apple
+  bindings, and offline installation of the wheel outside the checkout).
+  The official MCP SDK is locked at 2.3.0 in the optional `mcp` extra; installed
+  client compatibility is still a `T02` check.
 
 Record later evidence and blockers with the canonical checkbox they affect;
 preserve IDs and reopen affected checks when behavior or the environment changes.
