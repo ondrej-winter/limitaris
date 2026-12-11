@@ -1,8 +1,9 @@
 # T02: Disposable Codex stdio launch
 
-**Status:** Real Codex CLI probe observed in the VM. The VS Code extension
-probe is pending, so T02 remains open. Do not start the native probes on a
-live account.
+**Status:** Both real Codex clients returned the expected probe result in the
+VM. Extension stdio observations require reconciliation and session cleanup
+is pending, so T02 remains open. Do not start the native probes on a live
+account.
 
 ## Development Mac inventory and evidence
 
@@ -27,11 +28,16 @@ script at that revision.
 
 | Observation | Codex CLI 0.177.1 | VS Code Codex extension |
 | --- | --- | --- |
-| Context | Separate signed-in Codex home in the VM; real `codex exec --ephemeral` session | Isolated VS Code profile; extension 26.1209.21055 installed. Session evidence pending. |
-| Launch | `<checkout>/.venv/bin/python <checkout>/scripts/stdio_probe.py`; probe's direct parent was the `codex` client, launched by a shell under the operator's Codex CLI | Pending |
-| Actual tool result | The completed `launch_probe` tool event contained `{"probe":"limitaris-stdio-ok"}` as structured data; no shell tool was called in the session | Pending |
-| Sockets and stdio | `lsof -nP -a -p PID -i` listed no Internet socket while the probe was alive. The protocol result decoded successfully; no probe or protocol diagnostics appeared on captured CLI stderr. | Pending |
-| Cleanup | The CLI exited and no process matched the probe command. Keep the temporary MCP entry only until the extension check finishes. | Pending |
+| Context | Separate signed-in Codex home in the VM; real `codex exec --ephemeral` session | Isolated VS Code profile; active bundled `codex` executable was under extension directory `openai.chatgpt-26.1209.21055-darwin-arm64`. |
+| Launch | `<checkout>/.venv/bin/python <checkout>/scripts/stdio_probe.py`; probe's direct parent was the `codex` client, launched by a shell under the operator's Codex CLI | `<checkout>/.venv/bin/python <checkout>/scripts/stdio_probe.py`; observed chain `python` → `codex` → `Code Helper (Plugin)` → `Code`. |
+| Actual tool result | The completed `launch_probe` tool event contained `{"probe":"limitaris-stdio-ok"}` as structured data; no shell tool was called in the session | Real extension MCP tool returned structured `{"probe":"limitaris-stdio-ok"}` with no tool error. |
+| Sockets and stdio | `lsof -nP -a -p PID -i` listed no Internet socket while the probe was alive. The protocol result decoded successfully; no probe or protocol diagnostics appeared on captured CLI stderr. | Prepared observer listed no Internet socket, emitted no lsof error, and confirmed the probe PID remained alive. Structured response decoded. Separate live descriptor check unexpectedly showed stdin on `/dev/null` and stdout/stderr on the same pipe; clean, separate protocol/diagnostic streams are not established by this observation. |
+| Cleanup | The CLI exited and no process matched the probe command. Keep the temporary MCP entry only until the extension check finishes. | Pending: active session must close before removing the temporary probe entry and checking for process exit. |
+
+The extension observer initially failed because sandboxed `ps` was denied; the
+read-only escalated observer succeeded. A separate escalated `ps` and `lsof`
+check confirmed the active extension executable and the descriptor observation
+above. No Mail or Calendar data or permissions were accessed.
 
 The first CLI attempt started the probe but could not display the tool
 approval prompt in noninteractive mode; it was not a successful call.
