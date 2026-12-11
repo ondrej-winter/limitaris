@@ -413,11 +413,12 @@ case, EventKit occurrence mapping, command/tool and tests. **Size:** M.
   shortening. Keep earliest effective starts among observed matches with a
   deterministic tie rule. Report incomplete coverage independently of matches
   omitted by the result cap.
-- [ ] `T10-V1` — Run the AC10 boundary matrix in focused pytest, including
+- [x] `T10-V1` — Run the AC10 boundary matrix in focused pytest, including
   denied calendars, exact endpoints, zero-duration events, effective starts,
   DST and all-day overlap in a non-host query zone. Test coverage/cap
   combinations and a window beyond the accepted limit; no silently shortened
-  result may be marked complete.
+  result may be marked complete. See
+  [fixture evidence](../evidence/offline-operations.md#t10-calendar-occurrence-search).
 - [ ] `T10-V2` — Repeat the relevant AC10 fixtures under the native launch;
   query both original and new windows of a detached instance and confirm only
   the actual effective occurrence is returned. Verify the supported native
@@ -633,6 +634,10 @@ Native or workload gates cannot be waived by passing automated tests.
 - 2026-12-11 (`T09-V1`): same-name Calendar listing and partial
   permission fixture behavior passed across CLI and MCP. Native exact
   calendar identity and `T09-AC1` / `T09-V2` remain open.
+
+- 2026-12-11 (`T10-V1`): Calendar occurrence fixture search passed the
+  half-open boundary, non-host time zone, effective-time and work/cap
+  matrix. EventKit identity, mapping, and `T10-V2` remain unverified.
 
 Record later evidence and blockers with the canonical checkbox they affect;
 preserve IDs and reopen affected checks when behavior or the environment changes.

@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import re
-from datetime import datetime
 from typing import TYPE_CHECKING
 
 from limitaris.core.access import InvalidRequestError, Operation, Reference, SourceKind
 from limitaris.core.mail import MAX_MAIL_FILTER, MailQuery, read, search
 from limitaris.interfaces.contract import Success, endpoint
+from limitaris.interfaces.time_values import instant
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -17,10 +16,6 @@ if TYPE_CHECKING:
     from limitaris.core.mail import MailBody, MailSearch
     from limitaris.core.scan import Limits
     from limitaris.interfaces.contract import Endpoint, JsonObject, JsonValue
-
-_TIMESTAMP = re.compile(
-    r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?(?:Z|[+-][0-9]{2}:[0-9]{2})"
-)
 
 
 def _text(request: Mapping[str, object], key: str) -> str | None:
@@ -32,24 +27,13 @@ def _text(request: Mapping[str, object], key: str) -> str | None:
     return value
 
 
-def _instant(value: str | None) -> datetime | None:
-    if value is None:
-        return None
-    if not _TIMESTAMP.fullmatch(value):
-        raise InvalidRequestError
-    try:
-        return datetime.fromisoformat(value)
-    except ValueError:
-        raise InvalidRequestError from None
-
-
 def _decode(request: Mapping[str, object]) -> MailQuery:
     return MailQuery(
         sender=_text(request, "sender"),
         subject=_text(request, "subject"),
         body=_text(request, "body"),
-        start=_instant(_text(request, "received_from")),
-        end=_instant(_text(request, "received_before")),
+        start=instant(_text(request, "received_from")),
+        end=instant(_text(request, "received_before")),
     )
 
 

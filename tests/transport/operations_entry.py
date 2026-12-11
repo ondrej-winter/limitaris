@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import sys
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from limitaris.adapters.policy_file import FilePolicyStore
 from limitaris.core.access import (
@@ -16,10 +17,11 @@ from limitaris.core.access import (
     Source,
     SourceKind,
 )
-from limitaris.core.calendar import CalendarSource
+from limitaris.core.calendar import AllDay, CalendarSource, CalendarWindow, Occurrence, Timed
 from limitaris.core.mail import MailBody, MailCandidate
 from limitaris.core.scan import Batch, Limits
 from limitaris.interfaces.calendar import list_endpoint
+from limitaris.interfaces.calendar import search_endpoint as calendar_search_endpoint
 from limitaris.interfaces.cli import run_cli
 from limitaris.interfaces.mail import read_endpoint, search_endpoint
 from limitaris.interfaces.mcp_stdio import run_stdio
@@ -42,6 +44,27 @@ CALENDAR_NAME = "Fixture Calendar"
 DENIED_NAME = "Calendar private marker"
 
 
+CALENDAR_LATER = Reference(SourceKind.CALENDAR, "fixture-later-occurrence")
+CALENDAR_ALL_DAY = Reference(SourceKind.CALENDAR, "fixture-all-day")
+_ZONE = ZoneInfo("Europe/Prague")
+EVENTS = (
+    Occurrence(
+        Resolved(CALENDAR_FIRST, CALENDAR_LATER),
+        "Later detached fixture",
+        Timed(
+            datetime(2026, 3, 29, 0, 30, tzinfo=_ZONE),
+            datetime(2026, 3, 29, 4, tzinfo=_ZONE),
+            "Europe/Prague",
+        ),
+    ),
+    Occurrence(
+        Resolved(CALENDAR_FIRST, CALENDAR_ALL_DAY),
+        "All-day fixture",
+        AllDay(date(2026, 3, 29), date(2026, 3, 30)),
+    ),
+)
+
+
 @dataclass(frozen=True)
 class Calendars:
     trace: Path
@@ -56,6 +79,21 @@ class Calendars:
         if source in (CALENDAR_FIRST, CALENDAR_SECOND):
             return CalendarSource(source, CALENDAR_NAME)
         return None
+
+    async def events(
+        self, source: Source, budget: int, _window: CalendarWindow
+    ) -> Batch[Occurrence]:
+        with self.trace.open("a", encoding="utf-8") as file:
+            file.write(f"{source.key}\n")
+        if source == CALENDAR_NO_PERMISSION:
+            raise NativePermissionError
+        records = tuple(row for row in EVENTS if row.identity.source == source)
+        return Batch(
+            records[:budget], examined=min(len(records), budget), complete=len(records) <= budget
+        )
+
+    async def still_in_source(self, identity: Resolved) -> bool:
+        return any(row.identity == identity for row in EVENTS)
 
 
 @dataclass(frozen=True)
@@ -94,10 +132,12 @@ def main() -> int:
     root = Path(sys.argv[1])
     store = FilePolicyStore(root / "policy")
     mail = Mail(root / "scans")
+    calendars = Calendars(root / "calendar-reads")
     endpoints = (
         search_endpoint(mail, Limits()),
         read_endpoint(mail, READ_LIMIT),
-        list_endpoint(Calendars(root / "calendar-reads"), Limits()),
+        list_endpoint(calendars, Limits()),
+        calendar_search_endpoint(calendars, Limits()),
     )
     if sys.argv[2] == "cli":
         return run_cli(sys.argv[3:], store=store, endpoints=endpoints)

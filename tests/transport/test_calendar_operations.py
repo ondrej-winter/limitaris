@@ -8,8 +8,10 @@ from mcp import ClientSession, StdioServerParameters, stdio_client
 from limitaris.adapters.policy_file import FilePolicyStore
 from limitaris.core.access import Grant, Operation
 from tests.transport.operations_entry import (
+    CALENDAR_ALL_DAY,
     CALENDAR_DENIED,
     CALENDAR_FIRST,
+    CALENDAR_LATER,
     CALENDAR_NAME,
     CALENDAR_NO_PERMISSION,
     CALENDAR_SECOND,
@@ -60,3 +62,71 @@ def test_calendar_list_exact_scope_and_partial_permission_match_in_both_paths(
     asyncio.run(compare())
     visited = (tmp_path / "calendar-reads").read_text().splitlines()
     assert CALENDAR_DENIED.key not in visited
+
+
+def test_calendar_search_preserves_dates_instants_and_effective_windows(tmp_path: Path) -> None:
+    store = FilePolicyStore(tmp_path / "policy")
+    operation = Operation.CALENDAR_SEARCH
+    store.change(Grant(operation, CALENDAR_FIRST), enabled=True)
+    child = ["-m", "tests.transport.operations_entry", str(tmp_path)]
+
+    async def compare() -> None:
+        params = StdioServerParameters(command=sys.executable, args=[*child, "mcp"], cwd=ROOT)
+        async with (
+            asyncio.timeout(10),
+            stdio_client(params) as (receive, send),
+            ClientSession(receive, send) as session,
+        ):
+            await session.initialize()
+            args = {"start": "2026-03-29", "end": "2026-03-30", "time_zone": "Europe/Prague"}
+            response = await session.call_tool(operation.value, args)
+            local = await asyncio.to_thread(call_cli, child, operation, args)
+            assert response.structured_content == json.loads(local.stdout)
+            assert response.structured_content is not None
+            assert response.structured_content["data"]["events"] == [
+                {
+                    "reference": CALENDAR_ALL_DAY.key,
+                    "calendar_reference": CALENDAR_FIRST.key,
+                    "summary": "All-day fixture",
+                    "timing": {
+                        "kind": "all_day",
+                        "start_date": "2026-03-29",
+                        "end_date": "2026-03-30",
+                    },
+                },
+                {
+                    "reference": CALENDAR_LATER.key,
+                    "calendar_reference": CALENDAR_FIRST.key,
+                    "summary": "Later detached fixture",
+                    "timing": {
+                        "kind": "timed",
+                        "start": "2026-03-29T00:30:00+01:00",
+                        "end": "2026-03-29T04:00:00+02:00",
+                        "time_zone": "Europe/Prague",
+                    },
+                },
+            ]
+            original = {**args, "start": "2026-03-28", "end": "2026-03-29"}
+            response = await session.call_tool(operation.value, original)
+            assert response.structured_content == {
+                "data": {"events": []},
+                "coverage": "complete",
+                "omitted_matches": False,
+            }
+            for invalid in (
+                {**args, "time_zone": "Invalid/Zone"},
+                {**args, "time_zone": 17},
+                {**args, "start": False},
+                {**args, "start": "2026-02-31"},
+                {**args, "start": "2026-03-29T00:00:00+00:60"},
+                {**args, "end": "2026-05-01"},
+            ):
+                response = await session.call_tool(operation.value, invalid)
+                local = await asyncio.to_thread(call_cli, child, operation, invalid)
+                assert (
+                    response.structured_content
+                    == json.loads(local.stdout)
+                    == {"error": "invalid_request"}
+                )
+
+    asyncio.run(compare())

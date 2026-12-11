@@ -60,3 +60,23 @@ uv run --locked --extra mcp pytest tests/core/test_access.py \
 uv run --locked --extra mcp pytest tests/core/test_calendar_list.py \
   tests/transport/test_calendar_operations.py
 ```
+
+## T10: Calendar occurrence search
+
+- Window fields are `start` and `end`: exact ISO civil dates or timestamps
+  with explicit offsets. `time_zone` is an IANA zone available in the
+  system timezone database, defaulting to UTC. Civil boundaries mean
+  midnight in that zone; timestamp bounds are compared by actual instant.
+- The fixture contract rejects empty, reversed and over-31-elapsed-day
+  windows. It checks overlap and zero-duration boundaries exactly, orders
+  earliest by instant with ties by reference, and separates incomplete
+  coverage from a cap on observed matches. These are fixture bounds only.
+- CLI and MCP both preserve all-day dates and distinct offsets across a
+  daylight-saving transition. A moved occurrence matches its effective
+  window, not the original window. These are typed synthetic
+  observations, not proof of EventKit recurrence or date conversion.
+
+```sh
+uv run --locked --extra mcp pytest tests/core/test_calendar_search.py \
+  tests/transport/test_calendar_operations.py
+```
