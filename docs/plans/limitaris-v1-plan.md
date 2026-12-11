@@ -10,16 +10,16 @@ last changed in `72c1d4d`) governs behavior and release acceptance. References t
 own IDs. The package and verification harness are in place; no
 native access or release acceptance has been verified.
 
-**Status: Blocked at native launch verification.** The independent
-fixture-backed branch (`T01`, `T05`, `T06`, `CP2`) is complete. Native
-Mail and Calendar remain unverified and are not registered.
+**Status: Native verification deferred.** The operator will prepare a
+disposable UTM VM. The independent fixture-backed foundation (`T01`, `T05`,
+`T06`, `CP2`) is complete. Native Mail and Calendar remain unverified and
+are not registered.
 
-**Next implementation action:** Run the [prepared `T02` probe](../evidence/t02-launch.md)
-in real sessions in both supported Codex clients on an operator-controlled
-disposable Mac login or VM, with no production Mail or Calendar accounts.
-Then run the applicable synthetic native feasibility probes (`T03`, `T04`).
-No production account, profile configuration, native store, or permission
-was used for the fixture work.
+**Next implementation action:** Continue preparing probes and fixture-backed
+operation contracts without running native code against production accounts.
+Once the VM is available, run the [prepared `T02` probe](../evidence/t02-launch.md)
+in both installed Codex clients, then run `T03` and `T04`. Offline verification
+does not satisfy the native or release gates.
 
 ## Scope and implementation decisions
 
@@ -196,6 +196,8 @@ together against the intended access mechanism.
   the result, side effects and any limits of observation. Proceed with native
   slices only if scoped, bounded, read-only access has affirmative evidence.
   Full shipped-path checks are in `T12`.
+
+[Prepared Mail probe and VM procedure](../evidence/t03-mail.md).
 
 **Discovery limit:** Use the native Mail scripting path and a finite synthetic
 corpus; no private data, elevated data access, or substitute adapter. A failed
@@ -605,6 +607,11 @@ Native or workload gates cannot be waived by passing automated tests.
   passed. `T02` still needs the operator-controlled disposable context and
   real CLI/extension calls. Native feasibility, operation slices, workload
   sizing, and release remain open; the automated gate is not native evidence.
+
+- 2026-12-11 (`T03` preparation): the operator deferred live launch/native
+  verification until a UTM VM is ready. Compiled the disposable Mail probe,
+  verified safe report parsing, and recorded that the installed Mail
+  dictionary exposes no mailbox ID. No live Mail or scope result is claimed.
 
 Record later evidence and blockers with the canonical checkbox they affect;
 preserve IDs and reopen affected checks when behavior or the environment changes.
