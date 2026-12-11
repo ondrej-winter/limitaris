@@ -13,7 +13,7 @@ native access or release acceptance has been verified.
 **Status: In progress.** Production adapter choices depend on native probes,
 and release limits require measurements and operator confirmation.
 
-**Next implementation action:** `T06` → `CP2`. The no-data `T02`
+**Next implementation action:** Review the fixture-backed evidence at `CP2`. The no-data `T02`
 probe is ready; real-client launch checks await a disposable context.
 
 ## Scope and implementation decisions
@@ -103,7 +103,7 @@ the repository root and must exit 0.
 
 - **Focused pytest:** `uv run --locked --no-default-groups --group core-test
   pytest tests/core` (add a file or `-k` for narrower checks); transport uses
-  `uv run --locked --extra mcp pytest tests/transport` once tests exist.
+  `uv run --locked --extra mcp pytest tests/transport`.
   **Isolated core-only suite:** `make core-test`. **Automated gate:**
   `make quality` (check-only formatting, lint, type, imports, tests with
   coverage, isolated core-only tests, and installed-wheel smoke).
@@ -277,26 +277,26 @@ atomic boundary for grant changes and disclosure.
 
 ### T06: Wire both local interfaces to the shared core
 
-- [ ] `T06` — Deliver shared interface contracts and explicit composition.
+- [x] `T06` — Deliver shared interface contracts and explicit composition.
 
 **Basis:** R1–R6, R12–R14. **Entry:** `T05` shared policy and disclosure
 contract plus the SDK locked in `T01`. No native adapter or Codex launch
 dependency. **Targets:** Proposed CLI/MCP entry points, typed registration,
 error/response mapping and shared transport tests. **Size:** M.
 
-- [ ] `T06-AC1` — Both data interfaces invoke the same validation, policy and
+- [x] `T06-AC1` — Both data interfaces invoke the same validation, policy and
   operation path. Expose data operations only as their slices land; keep grant
   administration local to the operator CLI. No mutation, policy override,
   remote listener, or provider credential path. Keep registration explicit and
   typed; core imports do not reach MCP or native integrations. Keep fixtures
   and their registration out of production entry points.
-- [ ] `T06-AC2` — Establish a shared response contract for denied/unavailable
+- [x] `T06-AC2` — Establish a shared response contract for denied/unavailable
   reads, safe permission errors, incomplete coverage and independently omitted
   matches. Diagnostics from startup through shutdown report operation and
   decision/failure category only, without raw request or native error details.
   Sanitize CLI and MCP validation failures that occur before the shared core,
   and capture native subprocess output rather than inheriting protocol stdout.
-- [ ] `T06-V1` — Exercise an injected fixture operation through an SDK client
+- [x] `T06-V1` — Exercise an injected fixture operation through an SDK client
   over subprocess stdio and through a CLI subprocess. Compare allow, deny and
   invalid dispatch; inspect help/tool schemas. Pause CLI and MCP calls before
   output and apply the documented stop–apply–restart procedure. Verify updates
@@ -305,7 +305,7 @@ error/response mapping and shared transport tests. **Size:** M.
   Inject distinct query, identifier, content and native-error markers into
   success, denial and failure cases, including malformed inputs rejected by
   the CLI parser or SDK. Verify errors and logs exclude the markers.
-- [ ] `T06-V2` — Run the core-only suite and inspect registration/import
+- [x] `T06-V2` — Run the core-only suite and inspect registration/import
   boundaries for AC13; no native or MCP dependencies are needed for core tests.
 
 ### CP2: Shared boundary before exposing feature operations
@@ -589,6 +589,10 @@ Native or workload gates cannot be waived by passing automated tests.
 - 2026-12-11 (`T05`): [policy and disclosure evidence](../evidence/t05-policy.md).
   The isolated core suite and full local gate passed, including pipe-barrier
   subprocess verification. Native identity selection is not registered.
+
+- 2026-12-11 (`T06`): [interface and redaction evidence](../evidence/t06-interfaces.md).
+  The fixture-backed CLI and SDK stdio round trips, paused-process revocation,
+  and core-only gate passed. No native features are registered.
 
 Record later evidence and blockers with the canonical checkbox they affect;
 preserve IDs and reopen affected checks when behavior or the environment changes.

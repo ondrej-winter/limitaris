@@ -27,6 +27,13 @@ class UnavailableError(Exception):
         super().__init__("unavailable")
 
 
+class NativePermissionError(Exception):
+    """The adapter established that no requested authorized source is readable."""
+
+    def __init__(self) -> None:
+        super().__init__("permission unavailable")
+
+
 class PolicyUnavailableError(Exception):
     """The local policy could not be safely accessed or changed."""
 

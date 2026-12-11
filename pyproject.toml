@@ -17,6 +17,7 @@ mcp = ["mcp==2.3.0"]
 
 [project.scripts]
 limitaris = "limitaris.interfaces.cli:main"
+limitaris-mcp = "limitaris.interfaces.mcp_entry:main"
 
 [dependency-groups]
 core-test = ["pytest>=9.0.3", "pytest-cov>=7.1"]
@@ -76,6 +77,7 @@ addopts = ["--strict-config", "--strict-markers"]
 
 [tool.coverage.run]
 branch = true
+patch = ["subprocess"]
 source = ["limitaris"]
 
 [tool.coverage.report]
