@@ -344,10 +344,11 @@ adapter, data command/tool and tests. **Size:** M.
   and matching. Report incomplete coverage for unavailable searchable bodies,
   timeout or failure as applicable; distinguish omission of observed matches
   due to a result cap. Keep newest observed matches with a deterministic tie rule.
-- [ ] `T07-V1` — Run focused pytest with spy fixtures for each filter, a
+- [x] `T07-V1` — Run focused pytest with spy fixtures for each filter, a
   body-only phrase present in both allowed and denied mailboxes, invalid and
   mixed scopes, before-output movement, and work/result boundaries. Verify
-  exact fields, allowed dispatch and response indicators, including zero matches.
+  exact fields, allowed dispatch and response indicators, including zero matches. See
+  [fixture evidence](../evidence/offline-operations.md#t07-mail-search).
 - [ ] `T07-V2` — Run the same synthetic filter cases through CLI and
   Codex-launched MCP using the native Mail adapter; the control mailbox is not
   read and no message state or remote-resource access changes are attributable
@@ -619,6 +620,10 @@ Native or workload gates cannot be waived by passing automated tests.
   an explicit write-only/full-access comparison path, and a VM procedure.
   Permission attribution, source identity and occurrence/date mapping
   remain unverified.
+
+- 2026-12-11 (`T07-V1`): Mail search core and both interface factories
+  passed dispatch-sensitive fixture tests. No native Mail adapter is
+  registered; `T07-AC1`, `T07-AC2`, and `T07-V2` remain open.
 
 Record later evidence and blockers with the canonical checkbox they affect;
 preserve IDs and reopen affected checks when behavior or the environment changes.
