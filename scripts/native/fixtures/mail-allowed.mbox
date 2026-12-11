@@ -1,0 +1,32 @@
+From sender@example.invalid Thu Mar 26 12:00:00 2026
+From: sender@example.invalid
+To: fixture@example.invalid
+Date: Thu, 26 Mar 2026 12:00:00 +0000
+Subject: Allowed fixture
+Message-ID: <allowed-fixture@example.invalid>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="limitaris-allowed-mixed"
+
+--limitaris-allowed-mixed
+Content-Type: multipart/alternative; boundary="limitaris-allowed-body"
+
+--limitaris-allowed-body
+Content-Type: text/plain; charset=utf-8
+
+This synthetic message contains limitaris-fixture-body-only.
+--limitaris-allowed-body
+Content-Type: text/html; charset=utf-8
+
+<!doctype html>
+<html><body>
+<p>This synthetic message contains limitaris-fixture-body-only.</p>
+<img alt="inline fixture marker" src="http://127.0.0.1:8412/inline.svg">
+<a href="http://127.0.0.1:8412/link.txt">Synthetic link</a>
+</body></html>
+--limitaris-allowed-body--
+--limitaris-allowed-mixed
+Content-Type: text/plain; charset=utf-8
+Content-Disposition: attachment; filename="limitaris-fixture-attachment.txt"
+
+limitaris-attachment-marker-not-body
+--limitaris-allowed-mixed--

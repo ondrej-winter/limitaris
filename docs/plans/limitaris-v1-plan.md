@@ -10,16 +10,16 @@ last changed in `72c1d4d`) governs behavior and release acceptance. References t
 own IDs. The package and verification harness are in place; no
 native access or release acceptance has been verified.
 
-**Status: Native verification deferred.** The operator will prepare a
-disposable UTM VM. The independent fixture-backed foundation (`T01`, `T05`,
-`T06`, `CP2`) is complete. Native Mail and Calendar remain unverified and
-are not registered.
+**Status: Fixture work complete; native verification deferred.** The
+operator will prepare a disposable UTM VM. The shared foundation and
+fixture-only operation checks (`T07-V1`–`T11-V1`) passed. Native Mail and
+Calendar remain unverified and are not registered.
 
-**Next implementation action:** Continue preparing probes and fixture-backed
-operation contracts without running native code against production accounts.
-Once the VM is available, run the [prepared `T02` probe](../evidence/t02-launch.md)
-in both installed Codex clients, then run `T03` and `T04`. Offline verification
-does not satisfy the native or release gates.
+**Next implementation action:** Run the [prepared `T02` probe](../evidence/t02-launch.md)
+in both installed Codex clients in the VM, then run `T03` and `T04` using
+the [replay inputs](../evidence/t12-vm-replay.md). Apply the findings to the
+native adapters before registering operations. Offline verification does
+not satisfy a native or release gate.
 
 ## Scope and implementation decisions
 
@@ -643,6 +643,12 @@ Native or workload gates cannot be waived by passing automated tests.
 - 2026-12-11 (`T11-V1`): exact later-occurrence dereference, search-only
   denial and timing-only disclosure passed with fixture adapters across
   both transports. No native EventKit operation is registered.
+
+- 2026-12-11 (`T12` preparation): added importable synthetic mbox and
+  Calendar fixtures, two loopback resource markers, and a VM replay
+  checklist. Validated fixture structure and the probe's continued
+  attestation over SDK stdio using a stub helper. No T12 native acceptance
+  checks are closed.
 
 Record later evidence and blockers with the canonical checkbox they affect;
 preserve IDs and reopen affected checks when behavior or the environment changes.

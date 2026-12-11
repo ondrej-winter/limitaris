@@ -1,8 +1,9 @@
 # Limitaris
 
 Limitaris is being built as a local, read-only Mail and Calendar MCP server for
-Codex with an operator CLI. The shared policy and transport are implemented;
-Mail and Calendar operations are not registered pending native verification.
+Codex with an operator CLI. The shared policy, transport, and five operation
+contracts pass fixture tests. No Mail or Calendar tools are registered in
+production until their native paths are verified.
 See the [accepted specification](docs/specs/limitaris-v1-spec.md) and
 [implementation plan](docs/plans/limitaris-v1-plan.md).
 
@@ -34,3 +35,10 @@ outbound ports, and `interfaces` hosts the CLI and stdio transport. The base
 distribution needs neither Apple bindings nor an MCP dependency. With the
 locked `mcp` extra installed, `limitaris-mcp` runs the stdio entry point. It
 currently advertises no data tools.
+
+## Disposable VM verification
+
+Start with the [no-data Codex launch probe](docs/evidence/t02-launch.md) in
+both supported clients. The [VM replay checklist](docs/evidence/t12-vm-replay.md)
+links to the Mail and EventKit probes and their synthetic import files. Do
+not use these probes on a login with production Mail or Calendar accounts.

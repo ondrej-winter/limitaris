@@ -1,5 +1,8 @@
+import asyncio
+import sys
 from pathlib import Path
 
+from mcp import ClientSession, StdioServerParameters, stdio_client
 from scripts.native_probe import calendar_report, mail_report, probe_allowed
 
 
@@ -39,3 +42,33 @@ def test_calendar_probe_redacts_and_validates_scoped_counts() -> None:
     }
     assert calendar_report("ok:1:2:0:0:0:0") == {"status": "failed"}
     assert calendar_report("status:calendar-identifier-marker") == {"status": "failed"}
+
+
+def test_calendar_probe_stdio_requires_continued_vm_attestation(tmp_path: Path) -> None:
+    marker = tmp_path / "synthetic-only"
+    marker.write_text("limitaris-utm-synthetic-only\n")
+    binary = tmp_path / "CalendarProbe"
+    binary.write_text("#!/bin/sh\nprintf 'status:write-only\\n'\n")
+    binary.chmod(0o700)
+    script = Path(__file__).resolve().parents[2] / "scripts" / "native_probe.py"
+
+    async def confirm() -> None:
+        params = StdioServerParameters(
+            command=sys.executable,
+            args=[str(script), "calendar", str(marker), str(binary), "status"],
+            cwd=tmp_path,
+        )
+        async with (
+            asyncio.timeout(10),
+            stdio_client(params) as (receive, send),
+            ClientSession(receive, send) as session,
+        ):
+            await session.initialize()
+            response = await session.call_tool("probe_calendar", {})
+            assert response.structured_content is not None
+            assert response.structured_content["result"]["status"] == "write-only"
+            marker.unlink()
+            response = await session.call_tool("probe_calendar", {})
+            assert response.structured_content == {"result": {"status": "not-attested"}}
+
+    asyncio.run(confirm())
