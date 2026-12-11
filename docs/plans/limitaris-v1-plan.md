@@ -13,8 +13,8 @@ native access or release acceptance has been verified.
 **Status: In progress.** Production adapter choices depend on native probes,
 and release limits require measurements and operator confirmation.
 
-**Next implementation action:** Prepare `T02`; if the disposable native test
-context is unavailable, continue with `T05` → `T06` and `CP2`.
+**Next implementation action:** `T05` → `T06` → `CP2`. The no-data `T02`
+probe is ready; real-client launch checks await a disposable context.
 
 ## Scope and implementation decisions
 
@@ -156,6 +156,8 @@ access. **Targets:** Proposed local probe and redacted launch runbook. **Size:**
 - [ ] `T02-V1` — In a real session in each client, invoke a no-data probe and
   observe its response, process/launch identity, and lack of a Limitaris
   network listener; keep diagnostic output off the protocol stream.
+
+[Probe procedure and evidence](../evidence/t02-launch.md).
 
 **Discovery limit:** Probe the installed clients, not alternate deployments.
 If either target cannot launch the server or its identity cannot be verified,
@@ -577,6 +579,12 @@ Native or workload gates cannot be waived by passing automated tests.
   bindings, and offline installation of the wheel outside the checkout).
   The official MCP SDK is locked at 2.3.0 in the optional `mcp` extra; installed
   client compatibility is still a `T02` check.
+
+- 2026-12-11 (`T02`, prepared, not complete): the standalone SDK stdio smoke
+  passed with synthetic constant output and empty server stderr. No
+  operator-controlled disposable Mac context for both installed clients was
+  available; `T02-AC1` and `T02-V1` remain unchecked, and `T03`–`T04`
+  have no launch evidence. Continue the independent fixture-backed branch.
 
 Record later evidence and blockers with the canonical checkbox they affect;
 preserve IDs and reopen affected checks when behavior or the environment changes.

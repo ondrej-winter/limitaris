@@ -1,19 +1,22 @@
 import os
+import subprocess
 import sys
 from importlib.metadata import version
 from importlib.util import find_spec
 
 import pytest
 
-import limitaris.core
 from limitaris.interfaces.cli import main
 
 
 def test_core_package_imports_on_python_313() -> None:
-    assert sys.version_info[:2] == (3, 13)
-    assert limitaris.core.__name__ == "limitaris.core"
-    assert "mcp" not in sys.modules
-    assert "limitaris.adapters" not in sys.modules
+    code = (
+        "import sys; import limitaris.core; "
+        "assert sys.version_info[:2] == (3, 13); "
+        "assert 'mcp' not in sys.modules; "
+        "assert 'limitaris.adapters' not in sys.modules"
+    )
+    subprocess.run([sys.executable, "-I", "-c", code], check=True)  # noqa: S603
 
 
 def test_clean_core_environment() -> None:
