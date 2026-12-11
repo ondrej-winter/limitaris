@@ -59,7 +59,7 @@ def mail_report(raw: str) -> Report:
     }
 
 
-def calendar_report(raw: str) -> Report:
+def calendar_report(raw: str, *, exact_window: bool = False) -> Report:
     """Reduce EventKit observations to synthetic counts and known states."""
     text = raw.strip()
     if text in _MAIL_STATUS:
@@ -74,15 +74,20 @@ def calendar_report(raw: str) -> Report:
         "unknown",
     }:
         return {"status": status}
-    match = re.fullmatch(
-        r"ok:([0-9]{1,2}):([0-9]{1,2}):([0-9]{1,2}):([0-9]{1,2}):([0-9]{1,2}):([01])", text
-    )
+    pattern = r"ok:([0-9]{1,2}):([0-9]{1,2}):([0-9]{1,2}):([0-9]{1,2}):([0-9]{1,2}):([01])"
+    if exact_window:
+        pattern += r":([0-9]{1,2})"
+    match = re.fullmatch(pattern, text)
     if match is None:
         return {"status": "failed"}
-    examined, all_day, detached, original, wrong, capped = map(int, match.groups())
-    if examined > _CALENDAR_LIMIT or max(all_day, detached, original, wrong) > examined:
+    examined, all_day, detached, original, wrong, capped, *matches = map(int, match.groups())
+    matched = matches[0] if matches else examined - wrong
+    if (
+        examined > _CALENDAR_LIMIT
+        or not max(all_day, detached, original) <= matched <= examined - wrong
+    ):
         return {"status": "failed"}
-    return {
+    report: Report = {
         "status": "ok",
         "examined": examined,
         "all_day": all_day,
@@ -91,6 +96,9 @@ def calendar_report(raw: str) -> Report:
         "wrong_calendar": wrong,
         "capped": bool(capped),
     }
+    if exact_window:
+        report["matched"] = matched
+    return report
 
 
 def _run(command: list[str], timeout: float, decode: Callable[[str], Report]) -> Report:
@@ -137,7 +145,11 @@ def _calendar_server(marker: Path, binary: Path, options: list[str]) -> None:
         if not probe_allowed(marker):
             return {"status": "not-attested"}
         timeout = 45 if options[0].startswith("request-") else 12
-        return _run([str(binary), _ATTESTATION, *options], timeout, calendar_report)
+        return _run(
+            [str(binary), _ATTESTATION, *options],
+            timeout,
+            lambda raw: calendar_report(raw, exact_window=options[0] == "scan-window"),
+        )
 
     server.run(transport="stdio")
 
@@ -152,9 +164,10 @@ def _launch(args: list[str], marker: Path) -> bool:
     if not binary.is_absolute() or binary.name != "CalendarProbe" or not binary.is_file():
         return False
     options = args[3:]
-    if options not in (["status"], ["request-read"], ["request-write-only"]) and not (
-        len(options) == _SCAN_ARGS and options[0] == "scan"
-    ):
+    if options not in (["status"], ["request-read"], ["request-write-only"]) and (
+        options[0],
+        len(options),
+    ) not in {("scan", _SCAN_ARGS), ("scan-window", _SCAN_ARGS + 1)}:
         return False
     _calendar_server(marker, binary, options)
     return True

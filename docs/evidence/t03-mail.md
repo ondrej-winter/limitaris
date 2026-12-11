@@ -1,11 +1,11 @@
 # T03: Synthetic Mail feasibility probe
 
-**Prepared, not run natively.** The operator deferred native verification
-until a disposable UTM VM is available. The AppleScript compiled with
-`osacompile` against Mail's installed dictionary on macOS 27.2.1 (26B131).
-The Python tests verified VM attestation and redacted report parsing. Mail
-was not launched or queried. This is not evidence that Mail honors the
-scope of the Apple event.
+**In progress.** The AppleScript compiled with `osacompile` against Mail's
+installed dictionary on macOS 27.2.1 (26B131). The Python tests verified VM
+attestation and redacted report parsing. The real Codex CLI, launched from
+Terminal in the synthetic-only UTM guest, invoked `probe_mail` with a
+placeholder account and returned `scope-unavailable` in 2,811 ms. This
+exercised the account lookup without reaching a mailbox or message.
 
 ## What this tests
 
@@ -17,6 +17,20 @@ select the deliberately prepared fixture for this test, not to identify a
 production mailbox across replacement. Do not reuse this pair as a
 durable grant. If a replacement cannot be distinguished without protected
 content access, deny that source; do not broaden the lookup.
+
+The guest's installed dictionary confirms the same limitation. Its mailbox
+properties are name, unread count, account, and container. Account and
+message IDs are separate properties on their respective classes. The
+placeholder run leaves same-name replay, moves, replacement, read effects,
+and bounded work unchecked.
+
+A separate Terminal-run AppleScript created an empty, uniquely named
+local fixture mailbox, then Mail rejected its deletion. A retry verified
+the mailbox had zero messages and received the same generic Mail error
+when targeting it by exact name.
+`Limitaris-Probe-Replacement-9B5E4E7` remains in the guest. The
+replacement test needs a fixture that Mail will let the operator remove
+and re-create.
 
 The probe reports examined, body-only matches and missing bodies, read/flag
 stability and elapsed time. It does not return content or identities. It

@@ -6,19 +6,27 @@ Deliver a local, read-only Mail and Calendar MCP server for Codex and an operato
 CLI that enforces the same source- and operation-specific grants. The
 [accepted v1 specification](../specs/limitaris-v1-spec.md) (`LIM-001`, revision 2,
 last changed in `72c1d4d`) governs behavior and release acceptance. References to
-`R1`–`R14` and `AC1`–`AC13` below belong to that spec; plan checkboxes have their
-own IDs. The package and verification harness are in place; no
-native access or release acceptance has been verified.
+`R1`–`R14` and `AC1`–`AC13` below belong to that spec. Plan checkboxes have
+their own IDs. The package and verification harness are in place. Native
+feasibility and release acceptance remain open.
 
-**Status: T02 passed in the UTM guest.** The shared foundation and
-fixture-only operation checks (`T07-V1`–`T11-V1`) also passed. Native Mail and
-Calendar remain unverified and are not registered.
+**Status: T02 passed; T04 is in progress in the UTM guest.** The shared
+foundation and fixture-only operation checks (`T07-V1`–`T11-V1`) also passed.
+The guest Codex CLI reached the Mail account lookup and verified Calendar's
+scoped recurrence and zone-boundary replays from Terminal. The separately
+launched probe app also read a scoped detached occurrence. macOS blocked
+the CLI's Calendar permission prompt under VS Code because the responsible
+process lacked the Calendar entitlement. Both native integrations remain
+unregistered.
 
-**Next implementation action:** Confirm the guest is synthetic-only before
-accessing either native store. Run [T03](../evidence/t03-mail.md) and
-[T04](../evidence/t04-calendar.md) with the
-[replay inputs](../evidence/t12-vm-replay.md). Apply the findings to the native
-adapters before registering operations. The
+**Next implementation action:** Resume in the confirmed synthetic-only guest.
+Repeat the [T02 no-data launch check](../evidence/t02-launch.md) with the
+updated VS Code extension, then record the Calendar authorization result
+and attribution from that same client. Exercise the remaining
+[T04 scan refusals](../evidence/t04-calendar.md#standalone-permission-checks)
+after denial, revocation, and write-only access.
+[T03](../evidence/t03-mail.md) can proceed independently in the
+same guest. Apply the findings before registering operations. The
 [T02 no-data launch evidence](../evidence/t02-launch.md) is not native or
 release acceptance.
 
@@ -63,7 +71,7 @@ release acceptance.
 
 | ID | Decision or open question | Required evidence and blocking point |
 | --- | --- | --- |
-| Q1 | **Targets confirmed:** Installed Codex CLI and VS Code Codex extension on the operator's Mac. Their actual launch commands and native caller identities remain unverified. | `T02` records stdio launch and the method for attributing native permissions in each client; `T03` and `T04` verify the actual native caller. Neither a standalone probe nor the extension's bundled binary run directly stands in for its client. This does not block the fixture-backed `T06`. |
+| Q1 | **Launch verified in the UTM guest.** Both clients passed the stdio check. macOS attributed the supported CLI's Calendar requests to Terminal when launched there. Native caller attribution for the extension remains open. | `T02` records stdio launch and how to attribute native permissions. `T03` and `T04` establish native caller behavior under each client. Fixture-backed `T06` is complete. |
 | Q2 | Can native Mail identify the correct mailbox and constrain both metadata and body reads to it, including moves or replacement, without provoking forbidden side effects? | `T03` documents the scoped-read mechanism, known failure modes and evidence; blocks native `T07`–`T08`. If proof fails, leave the affected behavior blocked and revisit the spec explicitly; no fallback. |
 | Q3 | Can the EventKit path safely identify calendars and individual effective occurrences, and preserve date/zone semantics? | `T04` records the source/occurrence strategy and supported permission setup; blocks native `T09`–`T11`. Unverifiable identities fail closed; an identifier lookup returning the first occurrence is not an acceptable substitute. |
 | Q4 | **Procedure confirmed:** Stop–apply–restart; no live reload. An update is refused while an old-policy process can still serve requests. | `T05` builds and tests the cross-process update guard and effective-time contract; `T06` tests actual output across shutdown and restart. `CP2` gates feature exposure. |
@@ -655,6 +663,38 @@ Native or workload gates cannot be waived by passing automated tests.
   SDK 2.3.0 behavior and verified separate launch pipes with a no-data marker.
   Both real-client results, socket checks and isolated probe cleanup are
   recorded. No native data or permissions were exercised.
+
+- 2026-12-11 (`T04`, in progress): recovered the
+  [guest evidence](../evidence/t04-calendar.md#utm-continuation-evidence-2026-12-11)
+  from commits `f9f2dc3` and `9f7599b`. The real CLI returned
+  `not-determined` for both status and scan; the IDE evidence is launch-only.
+  The probe was removed without requesting permissions or reading events.
+
+- 2026-12-11 (`T03` and `T04`, in progress): The real CLI from Terminal
+  returned `scope-unavailable` for a Mail placeholder account and matched
+  the expected four Calendar scans. The Calendar diagnostic confirmed a
+  scoped reread of the detached occurrence in a fresh store, checked
+  date projection into UTC, and refused the stale ID of a same-named
+  replacement. A 33-event fixture hit the 32-event scan cap. When the CLI
+  ran from VS Code, TCC traced
+  both unsuccessful Calendar permission requests to a missing Calendar
+  entitlement on Code.
+
+- 2026-12-11 (`T04`, in progress): The saved packaged-helper request
+  returned `full-access`. In the sandbox, the new `scan-window` replay
+  helper linked and passed synthetic date checks. The SDK stdio call
+  returned `not-determined` before reaching EventKit enumeration. The
+  native replay and extension permission checks remain open.
+
+- 2026-12-11 (`T04`, in progress): Both
+  [zone-boundary windows](../evidence/t04-calendar.md#cli-zone-boundary-replay-and-packaged-scan-2026-12-11)
+  matched through the real CLI from Terminal. The signed probe app also
+  scanned the detached occurrence under its own existing Calendar grant.
+  An exact-window replay reported a cap even with zero matches, and two
+  fresh app identities refused the scan before any permission request.
+  The repeated local quality gate passed with 111 tests and 81 isolated
+  core tests. Extension attribution, permission refusals, and native
+  daemon work and cancellation remain open.
 
 Record later evidence and blockers with the canonical checkbox they affect;
 preserve IDs and reopen affected checks when behavior or the environment changes.
