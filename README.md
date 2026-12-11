@@ -38,6 +38,9 @@ currently advertises no data tools.
 
 ## Disposable VM verification
 
+For transferring the checkout and resuming in UTM, give Codex the
+[VM handoff](docs/handoffs/limitaris-utm.md).
+
 Start with the [no-data Codex launch probe](docs/evidence/t02-launch.md) in
 both supported clients. The [VM replay checklist](docs/evidence/t12-vm-replay.md)
 links to the Mail and EventKit probes and their synthetic import files. Do
